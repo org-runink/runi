@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Head of chain.Bound over the expected column of resolve.vec, each as its encoding (| = newline, plus a final newline).
+count	47
+head	596fdd50c270894c7cf2c98f406063ebe8028c057b402daaa96dfb0034ec8b4f

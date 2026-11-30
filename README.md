@@ -54,6 +54,7 @@ go get github.com/org-runink/runi
 | [`runi/lazy`](#runilazy--deferred-values-you-can-start-early) | Compute it before anyone asks | **100%** |
 | [`runi/budget`](#runibudget--one-deadline-shared-honestly) | Split one deadline between the steps of a request, and say which ran out | **100%** |
 | [`runi/chain`](#runichain--records-nobody-can-quietly-rewrite) | Seal records so an edit, a move or a swap shows, and say which | **100%** |
+| [`runi/ingress`](#runiingress--who-connected-from-behind-a-tls-terminating-proxy) | Trust a proxy's view of the visitor, and keep it as hash-chained evidence | **100%** |
 | [`runi/toon`](#runitoon--the-table-format-models-write) | Read and write TOON, the token-frugal table format | **100%** |
 | [`runi/toml`](#runitoml--configuration-files-read-strictly) | Read TOML configuration files into structs, strictly when it matters | **100%** |
 | [`runi/drift`](#runidrift--when-a-series-changes-regime) | Notice the moment a stream of readings changes regime, as each one arrives | **100%** |
@@ -624,6 +625,37 @@ log can rewrite it consistently from any point on, and dropping the newest
 records leaves a shorter chain that still verifies. Keep each head hash
 somewhere the writer cannot change. The records, their encoding and their
 storage stay yours.
+
+---
+
+## `runi/ingress` — who connected, from behind a TLS-terminating proxy
+
+A service behind HAProxy (or any proxy that ends TLS) sees the proxy's address
+for every visitor. The proxy knows the visitor's address and source port, when
+the connection arrived and what the TLS handshake looked like; it can hand
+those over as request headers it overwrites, or as a PROXY protocol header.
+`ingress` believes them **only from a trusted proxy** and turns them into a
+record you can stand behind. Nothing contacts or scans the visitor.
+
+```go
+trusted, _ := ingress.ParseTrustedProxies("fd00::/8")
+e := trusted.Resolve(peer, nil, headers, nowMicros) // peer is the TCP peer
+// e.ClientIP, e.ClientPort, e.TimePrecision, e.Trusted, e.Reason
+var log ingress.Log
+log.Append(e)                                       // hash-chained, via runi/chain
+```
+
+`ParseProxy` reads PROXY v1 and v2 strictly and within fixed bounds. Headers
+from an untrusted peer are ignored; duplicated or malformed ones fail closed
+and `Reason` says which. The proxy's second, millisecond and microsecond
+receive times must agree to the second; the best precision is kept, and a
+coarser one is recorded. `OfferID` names a handshake from the protocol, the
+cipher and two digests; it is **not JA3 or JA4**. `SignHead` signs the log's
+head with a key you hold, behind the `Signer` interface.
+
+**Tamper-evident, not tamper-proof**, and it trusts the proxy's address and
+clock. It does no I/O and encrypts nothing: where the log is stored, and how
+it is protected there, stay yours.
 
 ---
 
