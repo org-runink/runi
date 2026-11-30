@@ -10,7 +10,7 @@ messages are the record.
 
 ## Unreleased
 
-Nothing yet.
+- **New package `ingress`**: parse PROXY protocol v1 and v2, trust forwarding headers only from listed proxies, and keep the resulting evidence in a hash chain built on `chain`.
 
 ## v1.1.2 — 2026-11-27
 
