@@ -59,8 +59,8 @@ disableKinds = ["taxonomy", "term", "rss"]
   # One mount per file: a directory mount would publish the wallpaper and the asset
   # README too, and the file filter changed name between Hugo 0.147 and 0.153+.
   [[module.mounts]]
-    source = "../assets/runi-logo.jpg"
-    target = "static/brand/runi-logo.jpg"
+    source = "../assets/runi-logo.png"
+    target = "static/brand/runi-logo.png"
   # The navbar uses a 128 px transparent circular crop of it (11 KB instead of 290 KB).
   [[module.mounts]]
     source = "../assets/runi-logo-128.png"

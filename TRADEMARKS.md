@@ -5,10 +5,10 @@ and artwork** are not covered by that licence.
 
 ## The Runink marks
 
-"Runink", the Runink logo, **Arlo** — the Australian Shepherd depicted in
-[`assets/runi-logo.jpg`](assets/runi-logo.jpg) and
+"Runink", the Runink logo, the **Runi mascot** in
+[`assets/runi-logo.png`](assets/runi-logo.png), **Arlo** — the Australian Shepherd depicted in
 [`assets/runi-wallpaper.jpg`](assets/runi-wallpaper.jpg) — and **Runi**, the
-goggles-and-harness rig he wears in both, are held by **Runink**. No licence in this repository grants any right to use them. They are
+goggles-and-harness rig he wears there, are held by **Runink**. No licence in this repository grants any right to use them. They are
 here so a reader can tell this is the project's own release, the same reason the
 Runink River project states for its marks.
 
