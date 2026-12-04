@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/org-runink/runi/main/assets/runi-logo.jpg" alt="Arlo, the Runink Australian Shepherd, wearing the Runi rig: AR goggles and a powered herding harness" width="220">
+  <img src="https://raw.githubusercontent.com/org-runink/runi/main/assets/runi-logo.png" alt="The Runi mascot: an Australian Shepherd puppy digging in the soil, turning up glowing blue and orange data cubes" width="220">
 </p>
 
 <h1 align="center">Runi</h1>
