@@ -1,5 +1,33 @@
 # Release notes
 
+## 20261204-150822 (e58603e)
+
+## Release Notes
+
+This update introduces a TOML v1.0.0 reader, adds PROXY protocol support to ingress, and fixes several bugs in `barn`, `throttle`, and `toon`. It also includes CI improvements, documentation updates, and the new Runi mascot.
+
+### Added
+*   **TOML**: Added a TOML v1.0.0 reader and support for writing local date and time kinds as text.
+*   **Ingress**: Added PROXY protocol parsing, trusted-proxy evidence, and a hash-chained log.
+*   **Branding**: Added the new Runi mascot (puppy digging up data cubes).
+*   **Website**: Added consent-gated GA, Runi favicons, footer, developer guide, and a consent-gated banner on the 404 page.
+
+### Changed
+*   **CI**: Configured fork pull requests to run real checks instead of skipping them.
+*   **CI**: Enabled Go for CodeQL and restored `toon` coverage to its 100% floor.
+*   **CI**: Configured all jobs to run on the project's own runners with owner-only access.
+*   **Docs**: Updated documentation to reflect the product name "Runink TIDDE".
+*   **Docs**: Updated the README adopters table to list only Runink.
+*   **Docs**: Updated the documentation book and fixed two pages.
+*   **Curator**: Updated `docs/release-notes.md`.
+
+### Fixed
+*   **Barn**: Fixed head detection to read the log forward instead of listing it.
+*   **Barn**: Added test coverage for the `_checkpoint/` listing's skip of foreign names.
+*   **Throttle/Salvage**: Fixed `FuzzThrottle` for `NoJitter` and the fast path's null handling for custom decoders.
+*   **Toon**: Fixed invalid JSON tag names to follow `encoding/json` behavior on every toolchain (v1.1.2).
+*   **Toon**: Fixed quoted keys to decode to their unquoted text.
+
 ## 20261130-190858 (65b643e)
 
 ## Release Notes
