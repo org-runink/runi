@@ -76,7 +76,7 @@ it stops being true.
 flock moving in one direction, notice the one that has wandered, and do it
 without being told twice.
 
-**Runi** is his rig — the goggles and the powered harness in the artwork above.
+**Runi** is his rig — the goggles and the powered harness in the artwork below.
 It does not do the herding. It makes the herder better at it: he sees further,
 remembers the ground he has already covered, and can work right down among the
 machinery without slowing down.
