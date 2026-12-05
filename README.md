@@ -10,7 +10,7 @@
 
 <p align="center">
   <em>Goggles to see what is coming. A harness to work close to the metal.<br>
-  Eighteen small Go packages, zero dependencies, every claim measured.</em>
+  Nineteen small Go packages, zero dependencies, every claim measured.</em>
 </p>
 
 <p align="center">
@@ -25,21 +25,77 @@
   <a href="https://goreportcard.com/report/github.com/org-runink/runi"><img src="https://goreportcard.com/badge/github.com/org-runink/runi" alt="Go Report Card"></a>
   <img src="https://img.shields.io/badge/go-1.24%20%7C%201.25%20%7C%201.26-00ADD8" alt="Go 1.24 | 1.25 | 1.26">
   <img src="https://img.shields.io/badge/dependencies-0-success" alt="zero dependencies">
-  <img src="https://img.shields.io/badge/packages-18-informational" alt="eighteen packages">
+  <img src="https://img.shields.io/badge/packages-19-informational" alt="nineteen packages">
   <img src="https://img.shields.io/badge/coverage-100%25-brightgreen" alt="coverage">
   <img src="https://img.shields.io/badge/license-BSD--3--Clause-blue" alt="BSD-3-Clause">
 </p>
 
 ---
 
-**The Data & AI package for agentic harnesses running on Kubernetes or Linux environments.**
-Standard library only — zero dependencies, in any package.
+**Data and AI building blocks for Go services and agent harnesses — standard library only.**
 
-Engineered for high-throughput, low-latency microservices, local inference servers (Ollama, vLLM, llama.cpp), and modular agentic harnesses. Runi brings statistical analysis, BM25 text ranking, time-series forecasting, and LLM output repair directly into your Go handler. Eliminate heavy container images, sidecar RPC round-trips, and cluster overhead — execute data processing and agent loops natively at sub-millisecond speeds inside Kubernetes pods and Linux edge nodes.
+Statistics, forecasting, BM25 search, recovering JSON from a language model's
+reply, memoization, deadline budgeting and tamper-evident records, as small
+packages you call in-process. No dependencies in any package, so there is no
+dependency tree to audit, no cgo, and nothing to run beside your service.
 
 ```bash
 go get github.com/org-runink/runi
 ```
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/org-runink/runi/memo"
+	"github.com/org-runink/runi/salvage"
+)
+
+func main() {
+	// 1. A model wrapped its JSON in chat and a code fence. Get the JSON out.
+	reply := "Sure! Here is the forecast:\n```json\n{\"region\": \"north\", \"units\": 1240}\n```\nAnything else?"
+
+	var f struct {
+		Region string `json:"region"`
+		Units  int    `json:"units"`
+	}
+	if err := salvage.Decode(reply, &f); err != nil {
+		panic(err)
+	}
+	fmt.Println(f.Region, f.Units) // north 1240
+
+	// 2. Never do the same expensive work twice, even when callers arrive together.
+	ctx := context.Background()
+	cache := memo.New[string, int](memo.Options{Capacity: 128, TTL: time.Minute})
+
+	calls := 0
+	lookup := func(context.Context) (int, error) { calls++; return 17, nil }
+
+	key := memo.Hash("stock", map[string]any{"sku": "A-17"})
+	cache.Do(ctx, key, lookup)
+	cache.Do(ctx, key, lookup)
+	fmt.Println("lookups:", calls) // lookups: 1
+}
+```
+
+### At a glance
+
+| | |
+|---|---|
+| **Packages** | 19, each independent: import only the one you need |
+| **Dependencies** | none, in any package (`go.mod` has no `require` line) |
+| **Tests** | 100% of statements in every package, floor enforced in CI |
+| **Go versions** | 1.24, 1.25 and 1.26 in the CI matrix |
+| **Size** | all 19 packages linked into one binary: 2.2 MB stripped, 3.4 MB with default flags |
+| **Memory** | 6.4 MB resident at start-up with all 19 linked |
+| **Licence** | BSD-3-Clause |
+
+*Size and memory measured on linux/amd64, Go 1.27.4, `CGO_ENABLED=0`; the
+program is the 19 blank imports and a print. Your own code adds to it.*
 
 | Package | One line | Coverage |
 |---|---|---|
@@ -117,29 +173,55 @@ you are still the one doing the work.
 
 ---
 
-## PySpark & Python Data Pipeline Integration
+## Using runi next to Python and PySpark
 
-Python and PySpark excel at offline data science, model exploration, and distributed ETL. Runi complements Python data ecosystems by serving as the lightweight, zero-dependency execution engine inside production Go microservices, Kubernetes pods, and local agentic harnesses.
+Python and PySpark are the right place for offline data science, model
+exploration and distributed ETL. runi is for the other side of that line: the
+Go service that serves what they produced, with no Python runtime beside it.
 
-### Augmenting PySpark Data Pipelines in Go
+### Reading a Spark export in Go
 
-Go microservices can process DataFrames and dataset exports produced by PySpark or Delta Lake seamlessly in memory—such as reading Apache Avro OCF files via `runi/avro` or parsing structured JSON exports with zero external dependencies:
+`runi/avro` reads Avro object container files, which Spark writes. Avro's binary
+encoding carries no field names, so you read the fields in schema order:
 
 ```go
-// Read PySpark DataFrame exports (Avro OCF) directly in a Go handler
-f, err := os.Open("pyspark_dataframe_export.avro")
-if err == nil {
-    defer f.Close()
-    reader, err := avro.NewOCFReader(f)
-    if err == nil {
-        for reader.Scan() {
-            var row map[string]any
-            _ = reader.Decode(&row)
-            // Process, rank, or forecast DataFrames natively inside your Kubernetes pod
-        }
-    }
+type order struct {
+	ID    int64
+	SKU   string
+	Total float64
 }
+
+func readOrder(d *avro.Decoder) (order, error) {
+	var o order
+	var err error
+	if o.ID, err = d.Long(); err != nil {
+		return o, err
+	}
+	if o.SKU, err = d.String(); err != nil {
+		return o, err
+	}
+	o.Total, err = d.Double()
+	return o, err
+}
+
+f, err := os.Open("orders.avro")
+if err != nil {
+	return err
+}
+defer f.Close()
+
+hdr, orders, err := avro.ReadOCF(f, readOrder)
+if err != nil {
+	return err // a snappy or zstd file fails here: those codecs are not supported
+}
+fmt.Println(hdr.Codec, len(orders))
 ```
+
+**Two limits to know before you rely on this.** Only the `null` and `deflate`
+codecs are supported, and Spark's default Avro codec is `snappy`, so have Spark
+write with `spark.sql.avro.compression.codec` set to `deflate` or
+`uncompressed`. And `runi` reads Avro, not Parquet, so it cannot read Delta Lake
+tables directly: export them to Avro first.
 
 ### API Mapping Reference for Python Developers
 
@@ -160,17 +242,37 @@ For developers transitioning workflows from pandas, scikit-learn, statsmodels, o
 | `functools.lru_cache` | `memo.New[K,V](...)` — **plus single-flight**, which `lru_cache` has no equivalent of |
 | `dask.delayed` / a lazily-evaluated future | `lazy.New(...)`, `lazy.Start`, `lazy.All` |
 
-**What you get:** a 6 MB static binary with zero external dependencies, fits that run at sub-millisecond latencies at calibrated confidence intervals, and native Go concurrency—allowing `lazy.All` or `memo` requests to scale effortlessly across all available CPU cores without runtime locks or GIL bottlenecks.
+**What you get:** one static binary with no external dependencies, forecasts
+whose prediction intervals are tested for coverage (97.3% empirical against a
+nominal 95%, see [`runi/arimax`](#runiarimax--forecasting-with-external-drivers)),
+and Go concurrency for `lazy.All` and `memo` across all your cores, with no
+interpreter lock.
 
-**Seamless integration:** Explore and build offline models in Python or PySpark; serve and orchestrate online predictions, BM25 retrieval, and agent tool execution in Go.
+**The split:** explore and build offline models in Python or PySpark; serve
+predictions, BM25 retrieval and agent tool calls from Go.
 
-## Kubernetes & Linux Resource Optimization
+## Small enough to run anywhere Go runs
 
-Deploying agentic harnesses and AI data workflows in Kubernetes and Linux environments requires strict resource efficiency, fast cold-starts, and predictable latency bounds:
+These are measured, not estimated. The test program links **all 19 packages**
+and prints one line (linux/amd64, Go 1.27.4, `CGO_ENABLED=0`):
 
-- **Sub-Millisecond Cold Starts & Instant Pod Autoscaling**: A 6 MB static Go binary with zero runtime initialization boots in sub-milliseconds, enabling rapid Horizontal Pod Autoscaling (HPA) and instant container startup in Kubernetes pods or edge Linux nodes.
-- **Minimal CPU & Memory Footprint**: Eliminating heavy container runtimes and cgo dependencies reduces pod memory requirements from hundreds of megabytes down to a few megabytes per replica, drastically increasing node pod density and reducing cloud infrastructure costs.
-- **Local Inference & Agentic Loop Sidecars**: Perfect for running alongside local inference servers (e.g. Ollama, vLLM, llama.cpp) and agentic frameworks. Modules like `salvage` (recovering structured JSON from LLM outputs), `toon` (token-frugal prompt tables), and `bm25` (in-memory document ranking) execute directly in-process alongside your agent logic.
+| | Measured |
+|---|---|
+| Binary size, stripped (`-ldflags '-s -w'`) | 2.2 MB |
+| Binary size, default flags | 3.4 MB |
+| Resident memory at start-up | 6.4 MB |
+| Process start and exit, 50 runs from a shell loop | about 2 ms, including fork and exec |
+
+Your own code and its dependencies add to these numbers; runi adds none of its
+own, because it has none. That is the point for containers and edge nodes: a
+small image, no runtime to install, nothing extra to patch.
+
+- **Local inference and agent loops.** `salvage` (recovering structured JSON
+  from LLM output), `toon` (token-frugal prompt tables) and `bm25` (in-memory
+  document ranking) run in-process beside your agent logic, next to a local
+  inference server such as Ollama, vLLM or llama.cpp, with no sidecar to deploy.
+- **Service-side statistics.** `stats`, `arimax`, `season` and `drift` give a Go
+  handler forecasting and change detection without a call out to Python.
 
 ### A whole small pipeline
 
@@ -1631,7 +1733,7 @@ not a defect, which is its own small lesson about tests that measure the host.
 
 ### On the coverage figure
 
-**Every one of the eighteen packages is at 100% of statements**, and the floor is
+**Every one of the nineteen packages is at 100% of statements**, and the floor is
 enforced per package so a strong one cannot pay for a weak one.
 
 The number is not the point, and on its own it is close to meaningless — the six
@@ -1661,7 +1763,7 @@ continuously verified in CI, not asserted once.
 | **Vulnerability scanning** | `govulncheck` **daily** and on every push |
 | **Static analysis** | CodeQL weekly, `security-and-quality` query set |
 | **Supply-chain posture** | OpenSSF Scorecard weekly, uploaded to code scanning (no longer published: its API accepts only GitHub-hosted runs) |
-| **Test coverage** | **100%** of statements in every one of the eighteen packages (the `benchmarks/` commands are excluded; they are programs, not library code). Floors are enforced **per package** at 100, so a strong package cannot pay for a weak one |
+| **Test coverage** | **100%** of statements in every one of the nineteen packages (the `benchmarks/` commands are excluded; they are programs, not library code). Floors are enforced **per package** at 100, so a strong package cannot pay for a weak one |
 | **Formatting** | `gofmt` clean, enforced |
 | **Benchmarks** | compiled and executed in CI so published figures stay reproducible |
 | **Scheduled runs** | CI runs weekly even without commits, so a green badge means "passes on current toolchains", not "passed once" |
@@ -1670,7 +1772,7 @@ continuously verified in CI, not asserted once.
 | **Vulnerability disclosure** | [SECURITY.md](SECURITY.md) — private advisory, 5-day acknowledgement |
 
 **Runtime behaviour**, since questionnaires ask: no network access, no filesystem
-access, no subprocesses, no `unsafe`, no cgo, no reflection over untrusted input.
+access, no subprocesses, no `unsafe`, no cgo (none of `os`, `os/exec`, `net`, `syscall` or `unsafe` is imported by library code). `reflect` is used only in `memo`, `salvage`, `toml` and `toon`.
 Deterministic — same input, same output, with the only clock read being one the
 caller injects for testing expiry.
 
@@ -1686,7 +1788,7 @@ would like to feature you.
 
 | Organisation | Packages | What for |
 |---|---|---|
-| **Runink** | `stats`, `salvage`, `barn`, `chain`, `budget`, `bm25`, `season`, `memo` | The team that builds it — see [From the Runink team](#from-the-runink-team) |
+| **Runink** | `stats`, `salvage`, `barn`, `chain`, `budget`, `bm25`, `season`, `memo` | The company that builds it — see [From Runink](#from-runink) |
 | _(yours could be here)_ | | |
 
 **To be added:** open a pull request adding a row, or [open an issue](https://github.com/org-runink/runi/issues/new)
@@ -1707,7 +1809,7 @@ needed — no logo, case study or quote will be asked for.
 | `lazy/lazy.go` | `Value`, `Start`, `Get`, `Map`, `Then`, `All` | `Get` honours ctx without cancelling the shared evaluation |
 
 ```bash
-go test ./...                                 # all eighteen packages
+go test ./...                                 # all nineteen packages
 go test -race ./...                           # several packages are concurrent
 go test -bench . -benchmem -benchtime=1s ./...
 gofmt -l . && go vet ./...                    # must both be silent
@@ -1850,21 +1952,22 @@ BSD-3-Clause. See [LICENSE](LICENSE).
 
 ---
 
-## From the Runink team
+## From Runink
 
-`runi` is built by the team behind **[Runink River](https://docs.runink.org/river)**, an open-source data and AI platform applied to become a **Linux Foundation Incubating** project under the Data & AI track. River's documentation is available at **[docs.runink.org/river](https://docs.runink.org/river)**.
+`runi` is made by **Runink**, the company behind **[Runink River](https://docs.runink.org/river)**,
+a Linux distribution; River's documentation is at
+**[docs.runink.org/river](https://docs.runink.org/river)**.
 
-These packages came out of building River and the platform around it: the
+These packages came out of building River and the products around it: the
 problems they solve — forecasting with drivers you already have, not paying
 twice for the same answer, ranking without a model, looking at a column before
 modelling it — are the ones that kept recurring, and the standard library had no
 answer for any of them.
 
-**What this is not:** `runi` is not a component of River, and River does not
-depend on it. They are separate projects from the same team, under separate
-licences — River is its own distribution, `runi` is BSD-3-Clause Go packages you
-can use in anything. If you are here for the Go packages you never need to touch
-River, and vice versa.
+**How it relates to the rest of Runink:** Runink's own products use these
+packages, but `runi` does not depend on any of them, and you do not need River
+to use it. The packages are BSD-3-Clause and independent of each other; the
+artwork is not covered by that licence (see [Artwork and marks](#artwork-and-marks)).
 
 ## The family
 
