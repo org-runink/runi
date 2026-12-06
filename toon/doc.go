@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package toon reads and writes TOON, a token-oriented object notation that
 // models emit instead of JSON when the point is to spend fewer tokens.

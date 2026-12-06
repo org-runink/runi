@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package ingress records defensible evidence about who connected, for a
 // service that sits behind a TLS-terminating proxy such as HAProxy.

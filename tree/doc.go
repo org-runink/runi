@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package tree attributes a quantity measured per node of a hierarchy to the
 // subtrees that cause it, and keeps that attribution current as single nodes

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package budget splits one deadline between the phases of a piece of work,
 // and keeps an honest record of how each phase spent its share.

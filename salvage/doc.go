@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package salvage gets JSON out of text that was supposed to be JSON and is
 // not quite: a language model's reply.

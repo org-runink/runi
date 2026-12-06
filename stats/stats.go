@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package stats is the first ten minutes of a data problem: look at the
 // numbers, split them, scale them, and check whether two columns move together.

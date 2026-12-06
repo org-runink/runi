@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package toml reads TOML v1.0.0, the configuration format of model
 // sampling files, tool manifests and frontmatter, into Go values.

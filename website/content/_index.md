@@ -4,7 +4,7 @@ layout: hextra-home
 ---
 
 {{< hextra/hero-badge >}}
-  <span>BSD-3-Clause · zero dependencies</span>
+  <span>Apache-2.0 · zero dependencies</span>
 {{< /hextra/hero-badge >}}
 
 {{< hextra/hero-headline >}}

@@ -2,7 +2,7 @@
 
 How to build and test `runi`, the rules every change keeps, and how to add to it. The
 source is at [github.com/org-runink/runi](https://github.com/org-runink/runi), under
-BSD-3-Clause.
+Apache-2.0.
 
 ## Build and test
 

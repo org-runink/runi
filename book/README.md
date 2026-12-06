@@ -1,6 +1,6 @@
 # Runi
 
-BSD-3-Clause · zero dependencies
+Apache-2.0 · zero dependencies
 
 **Eighteen small Go packages for data and AI work**
 
