@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package otlp encodes OpenTelemetry logs and metrics as OTLP protobuf and
 // sends them over HTTP, using the standard library alone.
