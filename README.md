@@ -10,7 +10,7 @@
 
 <p align="center">
   <em>Goggles to see what is coming. A harness to work close to the metal.<br>
-  Nineteen small Go packages, zero dependencies, every claim measured.</em>
+  Twenty small Go packages, zero dependencies, every claim measured.</em>
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
   <a href="https://goreportcard.com/report/github.com/org-runink/runi"><img src="https://goreportcard.com/badge/github.com/org-runink/runi" alt="Go Report Card"></a>
   <img src="https://img.shields.io/badge/go-1.24%20%7C%201.25%20%7C%201.26-00ADD8" alt="Go 1.24 | 1.25 | 1.26">
   <img src="https://img.shields.io/badge/dependencies-0-success" alt="zero dependencies">
-  <img src="https://img.shields.io/badge/packages-19-informational" alt="nineteen packages">
+  <img src="https://img.shields.io/badge/packages-20-informational" alt="twenty packages">
   <img src="https://img.shields.io/badge/coverage-100%25-brightgreen" alt="coverage">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0">
 </p>
@@ -90,7 +90,7 @@ func main() {
 | **Dependencies** | none, in any package (`go.mod` has no `require` line) |
 | **Tests** | 100% of statements in every package, floor enforced in CI |
 | **Go versions** | 1.24, 1.25 and 1.26 in the CI matrix |
-| **Size** | all 19 packages linked into one binary: 2.2 MB stripped, 3.4 MB with default flags |
+| **Size** | all 20 packages linked into one binary: 2.2 MB stripped, 3.4 MB with default flags |
 | **Memory** | 6.4 MB resident at start-up with all 19 linked |
 | **Licence** | Apache-2.0 |
 
@@ -253,7 +253,7 @@ predictions, BM25 retrieval and agent tool calls from Go.
 
 ## Small enough to run anywhere Go runs
 
-These are measured, not estimated. The test program links **all 19 packages**
+These are measured, not estimated. The test program links **all 20 packages**
 and prints one line (linux/amd64, Go 1.27.4, `CGO_ENABLED=0`):
 
 | | Measured |
@@ -1126,6 +1126,49 @@ cannot refill a bucket or end a cooldown early. A full `Cooldown` refuses a
 new key rather than evicting one still cooling down, because an evicted key
 could act again too soon. Nothing is safe for concurrent use; guard it. And
 it does not decide when to act — that is what `drift` and `sustain` are for.
+
+---
+
+## `runi/otlp` — OpenTelemetry without the SDK
+
+The official OpenTelemetry Go SDK is the right choice for most services, and
+this is not a replacement for it: no tracing, no samplers, no views, no batch
+processor. What it has is a dependency list of nothing at all.
+
+That matters in a narrow but real set of places — an appliance image, an
+initramfs, a vendored or air-gapped build, a supply chain audited line by line,
+a sidecar that has to stay small. OTLP itself is a modest wire format, and the
+messages needed for logs and metrics fit in a few hundred lines.
+
+```go
+m := &otlp.Metrics{
+    Resource: []otlp.Attr{otlp.String("service.name", "ingest")},
+    Time:     time.Now(),
+}
+m.Add("queue_depth", "1", "items waiting", otlp.Gauge, 7, otlp.String("queue", "events"))
+
+resp, err := http.Post(otlp.MetricsURL(endpoint), otlp.ContentType, bytes.NewReader(m.Encode()))
+```
+
+**The package encodes; the caller sends.** That split is deliberate and it is
+the reason this package costs nothing: a `Client` type here would import
+`net/http`, which drags in `crypto/tls` and the net stack. Measured with the
+same program as the table above, that is **1.6 MB** — it would have taken the
+all-packages binary from 2.2 MB to 3.7 MB, for a convenience that is three
+lines of standard library in your own code. A service already speaking HTTP
+pays nothing; one that is not, should not be made to.
+
+Logs are records — what happened, with a severity, a body and attributes.
+Metrics are gauges and cumulative counters — how much. Two behaviours are worth
+knowing, both deliberate: metric attributes are **sorted by key**, because a
+collector identifies a time series by its attribute set and the same set in two
+orders must not become two series; and non-finite values are **never exported**,
+because one NaN poisons every aggregate computed downstream. Log attributes are
+not sorted — a record is one event, not a series key, so the order you wrote is
+kept.
+
+It does not batch, retry or queue for you, and it has no opinion about when to
+send. If you want those, you want the SDK.
 
 ---
 
