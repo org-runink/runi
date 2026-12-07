@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package chain makes a sequence of records tamper-evident: each record is
 // sealed with a hash that covers the record before it, so changing, moving or

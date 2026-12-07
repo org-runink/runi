@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package barn is an append-only, versioned key/value table kept entirely on
 // the object store — the Delta/Iceberg ("Snowflake/Databricks-style") pattern,

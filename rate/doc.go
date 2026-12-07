@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package rate turns cumulative counters into per-interval rates, and keeps
 // bounded-memory summaries of those rates.

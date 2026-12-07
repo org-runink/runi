@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package avro is a dependency-free (standard-library-only) implementation of
 // the Apache Avro binary encoding and the Avro Object Container File (OCF)

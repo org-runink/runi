@@ -27,7 +27,7 @@
   <img src="https://img.shields.io/badge/dependencies-0-success" alt="zero dependencies">
   <img src="https://img.shields.io/badge/packages-19-informational" alt="nineteen packages">
   <img src="https://img.shields.io/badge/coverage-100%25-brightgreen" alt="coverage">
-  <img src="https://img.shields.io/badge/license-BSD--3--Clause-blue" alt="BSD-3-Clause">
+  <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0">
 </p>
 
 ---
@@ -92,7 +92,7 @@ func main() {
 | **Go versions** | 1.24, 1.25 and 1.26 in the CI matrix |
 | **Size** | all 19 packages linked into one binary: 2.2 MB stripped, 3.4 MB with default flags |
 | **Memory** | 6.4 MB resident at start-up with all 19 linked |
-| **Licence** | BSD-3-Clause |
+| **Licence** | Apache-2.0 |
 
 *Size and memory measured on linux/amd64, Go 1.27.4, `CGO_ENABLED=0`; the
 program is the 19 blank imports and a print. Your own code adds to it.*
@@ -1768,7 +1768,7 @@ continuously verified in CI, not asserted once.
 | **Benchmarks** | compiled and executed in CI so published figures stay reproducible |
 | **Scheduled runs** | CI runs weekly even without commits, so a green badge means "passes on current toolchains", not "passed once" |
 | **CI runners** | The project's own `[self-hosted, public-ci]` runners, never GitHub-hosted. Jobs run only for pushes to this repository's branches and pull requests from them; a fork's pull request starts no job, so a maintainer pushes reviewed fork changes to a branch here to test them |
-| **Licence** | BSD-3-Clause, single licence, no exceptions |
+| **Licence** | Apache-2.0, single licence, no exceptions |
 | **Vulnerability disclosure** | [SECURITY.md](SECURITY.md) — private advisory, 5-day acknowledgement |
 
 **Runtime behaviour**, since questionnaires ask: no network access, no filesystem
@@ -1946,7 +1946,7 @@ pinned so a newer one cannot stand in for it.
 
 ## Licence
 
-BSD-3-Clause. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE).
 
 ---
 
@@ -1966,7 +1966,7 @@ answer for any of them.
 
 **How it relates to the rest of Runink:** Runink's own products use these
 packages, but `runi` does not depend on any of them, and you do not need River
-to use it. The packages are BSD-3-Clause and independent of each other; the
+to use it. The packages are Apache-2.0 and independent of each other; the
 artwork is not covered by that licence (see [Artwork and marks](#artwork-and-marks)).
 
 ## The family
@@ -1985,7 +1985,7 @@ follow the water; the mascot and his rig do not.
 ## Artwork and marks
 
 **Arlo**, the **Runi** rig, the Runink logo and the Runink marks are held by
-**Runink** and are **not** covered by this repository's BSD-3-Clause licence. The
+**Runink** and are **not** covered by this repository's Apache-2.0 licence. The
 code is yours to use; the artwork is not. Detail, and what you may do in a fork,
 in [TRADEMARKS.md](TRADEMARKS.md).
 

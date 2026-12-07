@@ -13,7 +13,7 @@ the herder better at it, which is what these packages are for. The mascot is
 the project's face: digging through data is what the libraries are for.
 
 All rights reserved — see [TRADEMARKS.md](../TRADEMARKS.md). The code is
-BSD-3-Clause; this artwork is not.
+Apache-2.0; this artwork is not.
 
 ## If these are re-rendered
 

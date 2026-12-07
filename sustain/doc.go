@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: BSD-3-Clause
+// SPDX-License-Identifier: Apache-2.0
 
 // Package sustain keeps a decision made on a noisy series from flapping
 // around its threshold.

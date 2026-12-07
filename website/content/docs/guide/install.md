@@ -36,7 +36,7 @@ genuinely needs something newer, never to keep current.
 ## Taking a file instead
 
 The packages are close to independent, and are written to be read. If you want one
-function rather than a dependency, the BSD-3-Clause licence permits copying the file.
+function rather than a dependency, the Apache-2.0 licence permits copying the file.
 
 There is exactly one cross-package import in the whole module: `barn` imports `avro`,
 because a barn table's data and log files *are* Avro files. Everywhere else, a package

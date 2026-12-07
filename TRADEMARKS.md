@@ -1,6 +1,6 @@
 # Trademarks and artwork
 
-`runi`'s **code** is open source under [BSD-3-Clause](LICENSE). Its **name, marks
+`runi`'s **code** is open source under [Apache-2.0](LICENSE). Its **name, marks
 and artwork** are not covered by that licence.
 
 ## The Runink marks
@@ -12,7 +12,7 @@ goggles-and-harness rig he wears there, are held by **Runink**. No licence in th
 here so a reader can tell this is the project's own release, the same reason the
 Runink River project states for its marks.
 
-If you fork `runi`, the code is yours to use freely under BSD-3-Clause. Please
+If you fork `runi`, the code is yours to use freely under Apache-2.0. Please
 replace the artwork, and do not use the Runink name in a way that suggests the
 fork is ours.
 
@@ -37,6 +37,6 @@ artwork.
 
 | Asset | Licence | Reuse |
 |---|---|---|
-| All Go source, tests, docs | BSD-3-Clause | yes, freely |
+| All Go source, tests, docs | Apache-2.0 | yes, freely |
 | Arlo, the Runi rig, the Runink logo, the wallpaper | all rights reserved | no |
 | "Runink", "Runink River", "Runink TIDDE" | trademarks of Runink | no |
