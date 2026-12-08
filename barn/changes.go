@@ -1,5 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-Runink-Proprietary
-// SPDX-FileCopyrightText: 2026 Runink
+// SPDX-License-Identifier: Apache-2.0
 
 package barn
 
