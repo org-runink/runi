@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-3-Clause
+# SPDX-License-Identifier: Apache-2.0
 # Trust/resolve vectors. After the trusted line: name TAB peer TAB local-receive-us TAB PROXY-header-hex ("-" none)
 # TAB headers (Name=value joined by ";", "-" none) TAB expected evidence (its encoding with newlines shown as "|").
 # The expected column is checked in by hand after review; both languages must reproduce it byte for byte.
