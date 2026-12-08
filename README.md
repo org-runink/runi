@@ -14,7 +14,7 @@ runi-barn-opensearch = "0.1"
 runi-barn-otel = "0.1"
 ```
 
-The Go connectors in this repository do the same job with a similar shape, but
+The Go connectors in the runi repository do the same job with a similar shape, but
 **the metric and attribute names are not yet identical**. The Rust crate says
 `barn.result`, `barn.object.kind`, `barn.store.duration` and
 `barn.store.bytes` (with a direction), where the Go module says `barn.outcome`,
