@@ -10,6 +10,9 @@ messages are the record.
 
 ## Unreleased
 
+- **New package `barn/opensearch`**: keep an OpenSearch index in step with a barn table. It reads the table's change feed and writes it with the `_bulk` API, using the standard library alone. Every document carries an external version derived from its commit position, so replaying is safe; a batch that OpenSearch refuses for good fails the pass instead of being skipped, and the cursor stays put. The cursor can live in a barn table. Tested against OpenSearch 2.19.8.
+- **New module `barn/otel`** (`github.com/org-runink/runi/barn/otel`): OpenTelemetry traces and metrics for barn, wrapping the object store and the table, with a counter of commit conflicts. It is a separate Go module because it depends on the OpenTelemetry API; the `runi` module itself still has no dependencies. Requires Go 1.24. Tag it as `barn/otel/vX.Y.Z`.
+- **Fixed: `barn/changes.go` was marked `LicenseRef-Runink-Proprietary`** in a repository that is Apache-2.0. It carries the same `Apache-2.0` identifier as the other files now. No code change.
 - **New package `ingress`**: parse PROXY protocol v1 and v2, trust forwarding headers only from listed proxies, and keep the resulting evidence in a hash chain built on `chain`.
 
 ## v1.1.2 — 2026-11-27

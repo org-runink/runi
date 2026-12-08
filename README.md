@@ -604,6 +604,11 @@ copied into another tenant's prefix then fails to open instead of being served.
 **What it is not:** no joins, no multi-table transactions, no secondary indexes,
 no uniqueness constraints. It is a versioned table, not a database.
 
+**Connectors.** `barn/opensearch` keeps an OpenSearch index in step with a table
+through its change feed (standard library only, safe to replay). `barn/otel` is a
+separate Go module that adds OpenTelemetry traces and metrics to the store and
+the table, so `runi` itself keeps its zero dependencies.
+
 ---
 
 ## `runi/memo` — memoization with single-flight

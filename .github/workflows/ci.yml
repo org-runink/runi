@@ -44,6 +44,31 @@ jobs:
       - name: test -race
         run: go test -race -count=1 ./...
 
+  # barn/otel is its own Go module because it depends on the OpenTelemetry API,
+  # which the root module may not (see the zero-dependency guard below). `go
+  # test ./...` at the root therefore skips it, so it is tested here.
+  barn-otel:
+    name: barn/otel (go ${{ matrix.go }})
+    runs-on: [self-hosted, public-ci]
+    strategy:
+      fail-fast: false
+      matrix:
+        go: ['1.24', '1.25', '1.26']
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-go@3041bf56c941b39c61721a86cd11f3bb1338122a # v5.2.0
+        with:
+          go-version: ${{ matrix.go }}
+          check-latest: true
+      - name: go vet
+        working-directory: barn/otel
+        run: go vet ./...
+      - name: test -race
+        working-directory: barn/otel
+        run: go test -race -count=1 ./...
+
   quality:
     name: format, coverage, dependencies
     runs-on: [self-hosted, public-ci]
