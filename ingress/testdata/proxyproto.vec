@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: BSD-3-Clause
+# SPDX-License-Identifier: Apache-2.0
 # PROXY protocol vectors: name TAB input-hex ("-" = empty) TAB expected rendering.
 v1_tcp4	50524f58592054435034203139322e302e322e31203139382e35312e3130302e39203536333234203434330d0a	ok consumed=45 cmd=proxy fam=inet proto=stream src=192.0.2.1:56324 dst=198.51.100.9:443 tlvs=-
 v1_tcp6	50524f5859205443503620323030313a6462383a3a3120323030313a6462383a3a32203430303030203434330d0a	ok consumed=46 cmd=proxy fam=inet6 proto=stream src=[2001:db8::1]:40000 dst=[2001:db8::2]:443 tlvs=-
