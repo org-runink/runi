@@ -1,5 +1,35 @@
 # Release notes
 
+## 20261209-205449 (70076ee)
+
+# Release Notes
+
+This release introduces OpenSearch and OpenTelemetry support, updates the project's licensing to Apache-2.0, and includes various documentation, CI, and bug fixes.
+
+### Added
+*   **Connectors**: Added OpenSearch and OpenTelemetry connectors in the `barn` module.
+*   **OTLP**: Added OpenTelemetry logs and metrics support using only the standard library in the `otlp` module.
+*   **Ingress**: Added PROXY protocol parsing, trusted-proxy evidence, and a hash-chained log.
+*   **CI**: Configured fork pull requests to run real checks instead of skipping them.
+*   **CI**: Added Go support for CodeQL and restored `toon` coverage to its 100% floor.
+*   **Website**: Added consent-gated Google Analytics (GA) and a banner on the 404 page.
+*   **Website**: Added consent-gated GA, Runi favicons, footer updates, and a developer guide.
+*   **Branding**: Added the new Runi mascot (puppy digging up data cubes).
+*   **Docs**: Added the documentation book.
+
+### Changed
+*   **Licensing**: Relabeled BSD-3-Clause and proprietary headers as Apache-2.0 across the repository.
+*   **CI**: Configured all jobs to run on the project's own runners with owner-only access.
+*   **Docs**: Updated the README to correct inaccuracies and state only measured facts.
+*   **Docs**: Clarified that the "goggles and harness" are in the artwork below, not above.
+*   **Docs**: Updated documentation to reflect that the product is "Runink TIDDE".
+*   **Docs**: Updated the README adopters table to list only Runink.
+*   **Docs**: Updated `docs/release-notes.md` (curator updates).
+
+### Fixed
+*   **Throttle/Salvage**: Fixed `FuzzThrottle` for `NoJitter` and the fast path's null handling for custom decoders.
+*   **Toon**: Fixed invalid JSON tag names
+
 ## 20261204-150822 (e58603e)
 
 ## Release Notes
