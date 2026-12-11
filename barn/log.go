@@ -287,6 +287,16 @@ func (t *Table) noLaterLog(ctx context.Context, v int64) error {
 	case err != nil:
 		return fmt.Errorf("barn: read log v%d: %w", v+1, err)
 	default:
+		// v+1 exists. Logs are append-only and v is written before v+1, so a writer that
+		// committed v and v+1 between our two reads makes v appear late, not missing.
+		// Look at v once more; only a v that is STILL absent is a hole.
+		_, gerr := t.readObject(ctx, t.logKey(v))
+		if gerr == nil {
+			return nil
+		}
+		if !errors.Is(gerr, ErrNotFound) {
+			return fmt.Errorf("barn: read log v%d: %w", v, gerr)
+		}
 		return fmt.Errorf("%w: log v%d is missing but v%d exists (gap in the log)", ErrCorrupt, v, v+1)
 	}
 }
@@ -565,6 +575,13 @@ func (t *Table) attemptCommit(ctx context.Context, a action, s *state) (int64, b
 }
 
 func (t *Table) backoff(ctx context.Context, attempt int) error {
+	// A cancelled context returns its own error without waiting. Without this
+	// check the jittered delay can be a few nanoseconds, so the timer is already
+	// ready when select runs, and select picks among ready cases at random: a
+	// cancelled caller was then sometimes told nil and retried.
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	d := t.cfg.backoffBase << min(attempt, 16)
 	if d > t.cfg.backoffMax || d <= 0 {
 		d = t.cfg.backoffMax
