@@ -1,6 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Runink
 # SPDX-License-Identifier: Apache-2.0
-
 [workspace]
 resolver = "3"
 members = ["crates/*"]

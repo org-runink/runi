@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: LicenseRef-Runink-Proprietary
+// SPDX-FileCopyrightText: 2026 Runink
+
+// The oracle for runi-toon's toon-go mode (decode_toongo, parse_toongo): what toon-go
+// (github.com/toon-format/toon-go v0.0.0-20251202084852-7ca0e27c4e8c, the version PULSE and
+// TIDDE's session pinned) does with each document of the corpus, generically (Decode) and into
+// a typed struct (Unmarshal). It writes golden.json next to this file.
+//
+// Regenerate (Go 1.26.8, CI's Go), from an empty scratch directory outside this repository:
+//
+//	cp <this file> main.go
+//	go mod init toongo-golden
+//	go get github.com/toon-format/toon-go@v0.0.0-20251202084852-7ca0e27c4e8c
+//	GOTOOLCHAIN=go1.26.8 go run . > crates/runi-toon/tests/fixtures/toongo/golden.json
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+
+	toon "github.com/toon-format/toon-go"
+)
+
+type Sub struct {
+	Title string `toon:"title" json:"title"`
+}
+
+type Rec struct {
+	Name  string   `toon:"name" json:"name"`
+	Count int      `toon:"count" json:"count"`
+	Ok    bool     `toon:"ok" json:"ok"`
+	Tags  []string `toon:"tags" json:"tags"`
+	Note  *string  `toon:"note" json:"note"`
+	Any   any      `toon:"any" json:"any"`
+	Sub   Sub      `toon:"sub" json:"sub"`
+	Plain string   `json:"Plain"`
+}
+
+type outcome struct {
+	OK  any    `json:"ok,omitempty"`
+	Err string `json:"err,omitempty"`
+}
+
+type gcase struct {
+	Name      string  `json:"name"`
+	Doc       string  `json:"doc"`
+	Decode    outcome `json:"decode"`
+	Unmarshal outcome `json:"unmarshal"`
+}
+
+var corpus = [][2]string{
+	// 1. duplicate keys: toon-go keeps the last.
+	{"dup-top", "a: 1\na: 2"},
+	{"dup-typed", "name: x\nname: y"},
+	{"dup-nested", "sub:\n  title: a\n  title: b"},
+	{"dup-in-list-item", "items[2]:\n  - a: 1\n    a: 2\n  - a: 3"},
+	{"dup-table-fields", "rows[1]{a,a}:\n  1,2"},
+	{"dup-array-key", "tags[1]: a\ntags[2]: b,c"},
+	{"dup-object-then-scalar", "sub:\n  title: a\nsub: x"},
+	{"dup-scalar-then-object", "sub: x\nsub:\n  title: a"},
+	// 2. spaces inside and around values.
+	{"space-around", "name:   hello world   "},
+	{"space-inner-double", "name: a  b"},
+	{"space-tabs", "name:\thello\t"},
+	{"space-trailing", "name: hello "},
+	{"space-quoted", "name: \"  padded  \""},
+	{"space-inline-array", "tags[2]:  a ,  b  "},
+	{"space-inline-array-quoted", "tags[2]: \" a \", b"},
+	{"space-table-cells", "rows[2]{a,b}:\n  x y , z \n  1, 2"},
+	{"space-list-items", "items[2]:\n  -  a  \n  - b"},
+	{"space-key", "name  :  v"},
+	{"space-empty-value", "name: "},
+	// 3. key case: toon-go matches the toon tag (or the Go field name) exactly.
+	{"case-upper", "Name: x"},
+	{"case-all-caps", "NAME: x"},
+	{"case-both", "name: x\nName: y"},
+	{"case-untagged-exact", "Plain: v"},
+	{"case-untagged-lower", "plain: v"},
+	{"case-nested", "Sub:\n  Title: t"},
+	{"case-nested-inner", "sub:\n  Title: t"},
+	// 4. null for typed fields: toon-go refuses it for string, number, bool, slice, struct.
+	{"null-string", "name: null"},
+	{"null-int", "count: null"},
+	{"null-bool", "ok: null"},
+	{"null-slice", "tags: null"},
+	{"null-pointer", "note: null"},
+	{"null-any", "any: null"},
+	{"null-struct", "sub: null"},
+	{"null-quoted", "name: \"null\""},
+	{"null-in-array", "tags[2]: a,null"},
+	{"null-first-error-stops", "name: null\ncount: 3"},
+	{"null-after-good", "count: 3\nname: null"},
+	// Context: the same documents' ordinary cases.
+	{"ok-all", "name: n\ncount: 3\nok: true\ntags[2]: a,b\nnote: hi\nany: 1.5\nsub:\n  title: t\nPlain: p"},
+	{"type-string-into-int", "count: x"},
+	{"type-float-into-int", "count: 2.5"},
+	{"type-number-into-string", "name: 12"},
+}
+
+func main() {
+	out := make([]gcase, 0, len(corpus))
+	for _, c := range corpus {
+		g := gcase{Name: c[0], Doc: c[1]}
+		if v, err := toon.DecodeString(c[1]); err != nil {
+			g.Decode.Err = err.Error()
+		} else {
+			g.Decode.OK = map[string]any{"value": v}
+		}
+		var r Rec
+		if err := toon.UnmarshalString(c[1], &r); err != nil {
+			g.Unmarshal.Err = err.Error()
+		}
+		// The struct as it stands after the call, error or not (fields set before an error stay).
+		g.Unmarshal.OK = r
+		out = append(out, g)
+	}
+	enc := json.NewEncoder(os.Stdout)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(out); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+}

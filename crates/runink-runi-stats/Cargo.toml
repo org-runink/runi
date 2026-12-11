@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "runink-runi-stats"
+version = "0.1.0"
+description = "Describe, split, scale and test a column: the first ten minutes of a data problem."
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Runink <contact@runink.org>"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://runink.org"
+documentation = "https://docs.rs/runink-runi-stats"
+readme = "README.md"
+keywords = ["statistics", "data-analysis", "data-science", "describe", "preprocessing"]
+categories = ["science", "mathematics"]
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE"]
+
+[lib]
+name = "runi_stats"
+
+[dependencies]
+
+[[bench]]
+name = "fastpath"
+harness = false
+
+[[bench]]
+name = "trend_closedform"
+harness = false
+
+[[bench]]
+name = "perfbench"
+harness = false
+
+[[bench]]
+name = "spearman"
+harness = false

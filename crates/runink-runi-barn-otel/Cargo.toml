@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "runink-runi-barn-otel"
+version = "0.1.0"
+description = "OpenTelemetry traces and metrics for Barn: a Store wrapper counting and timing every object-store call and every lost commit race, plus table-operation spans."
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+repository = "https://github.com/org-runink/barn"
+homepage = "https://github.com/org-runink/barn"
+authors = ["Runink"]
+readme = "README.md"
+keywords = ["barn", "opentelemetry", "tracing", "metrics", "observability"]
+categories = ["development-tools::debugging", "database"]
+
+[lib]
+name = "runi_barn_otel"
+
+[dependencies]
+runi-barn = { package = "runink-runi-barn", path = "../runink-runi-barn", version = "0.2.0" }
+runi-context = { package = "runink-runi-context", path = "../runink-runi-context", version = "0.1.0" }
+opentelemetry = { version = "0.33", default-features = false, features = ["trace", "metrics"] }
+
+[dev-dependencies]
+opentelemetry_sdk = { version = "0.33", default-features = false, features = ["trace", "metrics", "testing"] }
+runi-seal = { package = "runink-runi-seal", path = "../runink-runi-seal", version = "0.1.0" }

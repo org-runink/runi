@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+#
+# runi-bm25: BM25 ranking with no model, no vector store and no GPU. Standard library only.
+[package]
+name = "runink-runi-bm25"
+version = "0.1.0"
+description = "BM25 document ranking: Unicode tokeniser, flat postings, explained scores"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Runink <contact@runink.org>"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://runink.org"
+documentation = "https://docs.rs/runink-runi-bm25"
+readme = "README.md"
+keywords = ["bm25", "search", "ranking", "retrieval", "full-text"]
+categories = ["text-processing", "algorithms"]
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE"]
+
+[lib]
+name = "runi_bm25"
+
+[dependencies]
+
+[[bench]]
+name = "bm25"
+harness = false

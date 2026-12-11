@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "runink-runi-throttle"
+version = "0.1.0"
+description = "Caps on how often something acts: GCRA bucket, fixed-window quota, per-key cooldown, jittered backoff, circuit breaker."
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Runink <contact@runink.org>"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://runink.org"
+documentation = "https://docs.rs/runink-runi-throttle"
+readme = "README.md"
+keywords = ["rate-limit", "gcra", "circuit-breaker", "backoff", "quota"]
+categories = ["algorithms", "concurrency"]
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE"]
+
+[lib]
+name = "runi_throttle"
+
+[dependencies]
+
+[[bench]]
+name = "throttle"
+harness = false

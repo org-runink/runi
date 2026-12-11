@@ -1,0 +1,1110 @@
+[
+  {
+    "name": "dup-top",
+    "doc": "a: 1\na: 2",
+    "decode": {
+      "ok": {
+        "value": {
+          "a": 2
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "dup-typed",
+    "doc": "name: x\nname: y",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": "y"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "y",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "dup-nested",
+    "doc": "sub:\n  title: a\n  title: b",
+    "decode": {
+      "ok": {
+        "value": {
+          "sub": {
+            "title": "b"
+          }
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": "b"
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "dup-in-list-item",
+    "doc": "items[2]:\n  - a: 1\n    a: 2\n  - a: 3",
+    "decode": {
+      "ok": {
+        "value": {
+          "items": [
+            {
+              "a": 2
+            },
+            {
+              "a": 3
+            }
+          ]
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "dup-table-fields",
+    "doc": "rows[1]{a,a}:\n  1,2",
+    "decode": {
+      "ok": {
+        "value": {
+          "rows": [
+            {
+              "a": 2
+            }
+          ]
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "dup-array-key",
+    "doc": "tags[1]: a\ntags[2]: b,c",
+    "decode": {
+      "ok": {
+        "value": {
+          "tags": [
+            "b",
+            "c"
+          ]
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": [
+          "b",
+          "c"
+        ],
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "dup-object-then-scalar",
+    "doc": "sub:\n  title: a\nsub: x",
+    "decode": {
+      "ok": {
+        "value": {
+          "sub": "x"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "sub: toon: expected object for struct, got string"
+    }
+  },
+  {
+    "name": "dup-scalar-then-object",
+    "doc": "sub: x\nsub:\n  title: a",
+    "decode": {
+      "ok": {
+        "value": {
+          "sub": {
+            "title": "a"
+          }
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": "a"
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-around",
+    "doc": "name:   hello world   ",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": "hello world"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "hello world",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-inner-double",
+    "doc": "name: a  b",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": "a  b"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "a  b",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-tabs",
+    "doc": "name:\thello\t",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": "hello"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "hello",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-trailing",
+    "doc": "name: hello ",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": "hello"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "hello",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-quoted",
+    "doc": "name: \"  padded  \"",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": "  padded  "
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "  padded  ",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-inline-array",
+    "doc": "tags[2]:  a ,  b  ",
+    "decode": {
+      "ok": {
+        "value": {
+          "tags": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": [
+          "a",
+          "b"
+        ],
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-inline-array-quoted",
+    "doc": "tags[2]: \" a \", b",
+    "decode": {
+      "ok": {
+        "value": {
+          "tags": [
+            " a ",
+            "b"
+          ]
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": [
+          " a ",
+          "b"
+        ],
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-table-cells",
+    "doc": "rows[2]{a,b}:\n  x y , z \n  1, 2",
+    "decode": {
+      "ok": {
+        "value": {
+          "rows": [
+            {
+              "a": "x y",
+              "b": "z"
+            },
+            {
+              "a": 1,
+              "b": 2
+            }
+          ]
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-list-items",
+    "doc": "items[2]:\n  -  a  \n  - b",
+    "decode": {
+      "ok": {
+        "value": {
+          "items": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-key",
+    "doc": "name  :  v",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": "v"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "v",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "space-empty-value",
+    "doc": "name: ",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": {}
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "name: toon: cannot assign map[string]interface {} to string"
+    }
+  },
+  {
+    "name": "case-upper",
+    "doc": "Name: x",
+    "decode": {
+      "ok": {
+        "value": {
+          "Name": "x"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "case-all-caps",
+    "doc": "NAME: x",
+    "decode": {
+      "ok": {
+        "value": {
+          "NAME": "x"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "case-both",
+    "doc": "name: x\nName: y",
+    "decode": {
+      "ok": {
+        "value": {
+          "Name": "y",
+          "name": "x"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "x",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "case-untagged-exact",
+    "doc": "Plain: v",
+    "decode": {
+      "ok": {
+        "value": {
+          "Plain": "v"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": "v"
+      }
+    }
+  },
+  {
+    "name": "case-untagged-lower",
+    "doc": "plain: v",
+    "decode": {
+      "ok": {
+        "value": {
+          "plain": "v"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "case-nested",
+    "doc": "Sub:\n  Title: t",
+    "decode": {
+      "ok": {
+        "value": {
+          "Sub": {
+            "Title": "t"
+          }
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "case-nested-inner",
+    "doc": "sub:\n  Title: t",
+    "decode": {
+      "ok": {
+        "value": {
+          "sub": {
+            "Title": "t"
+          }
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "null-string",
+    "doc": "name: null",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": null
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "name: toon: cannot assign \u003cnil\u003e to string"
+    }
+  },
+  {
+    "name": "null-int",
+    "doc": "count: null",
+    "decode": {
+      "ok": {
+        "value": {
+          "count": null
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "count: toon: cannot assign \u003cnil\u003e to int"
+    }
+  },
+  {
+    "name": "null-bool",
+    "doc": "ok: null",
+    "decode": {
+      "ok": {
+        "value": {
+          "ok": null
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "ok: toon: cannot assign \u003cnil\u003e to bool"
+    }
+  },
+  {
+    "name": "null-slice",
+    "doc": "tags: null",
+    "decode": {
+      "ok": {
+        "value": {
+          "tags": null
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "tags: toon: expected array for slice, got \u003cnil\u003e"
+    }
+  },
+  {
+    "name": "null-pointer",
+    "doc": "note: null",
+    "decode": {
+      "ok": {
+        "value": {
+          "note": null
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "null-any",
+    "doc": "any: null",
+    "decode": {
+      "ok": {
+        "value": {
+          "any": null
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "null-struct",
+    "doc": "sub: null",
+    "decode": {
+      "ok": {
+        "value": {
+          "sub": null
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "sub: toon: expected object for struct, got \u003cnil\u003e"
+    }
+  },
+  {
+    "name": "null-quoted",
+    "doc": "name: \"null\"",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": "null"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "null",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      }
+    }
+  },
+  {
+    "name": "null-in-array",
+    "doc": "tags[2]: a,null",
+    "decode": {
+      "ok": {
+        "value": {
+          "tags": [
+            "a",
+            null
+          ]
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "tags: index 1: toon: cannot assign \u003cnil\u003e to string"
+    }
+  },
+  {
+    "name": "null-first-error-stops",
+    "doc": "name: null\ncount: 3",
+    "decode": {
+      "ok": {
+        "value": {
+          "count": 3,
+          "name": null
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "name: toon: cannot assign \u003cnil\u003e to string"
+    }
+  },
+  {
+    "name": "null-after-good",
+    "doc": "count: 3\nname: null",
+    "decode": {
+      "ok": {
+        "value": {
+          "count": 3,
+          "name": null
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "name: toon: cannot assign \u003cnil\u003e to string"
+    }
+  },
+  {
+    "name": "ok-all",
+    "doc": "name: n\ncount: 3\nok: true\ntags[2]: a,b\nnote: hi\nany: 1.5\nsub:\n  title: t\nPlain: p",
+    "decode": {
+      "ok": {
+        "value": {
+          "Plain": "p",
+          "any": 1.5,
+          "count": 3,
+          "name": "n",
+          "note": "hi",
+          "ok": true,
+          "sub": {
+            "title": "t"
+          },
+          "tags": [
+            "a",
+            "b"
+          ]
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "n",
+        "count": 3,
+        "ok": true,
+        "tags": [
+          "a",
+          "b"
+        ],
+        "note": "hi",
+        "any": 1.5,
+        "sub": {
+          "title": "t"
+        },
+        "Plain": "p"
+      }
+    }
+  },
+  {
+    "name": "type-string-into-int",
+    "doc": "count: x",
+    "decode": {
+      "ok": {
+        "value": {
+          "count": "x"
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "count: toon: cannot assign string to int"
+    }
+  },
+  {
+    "name": "type-float-into-int",
+    "doc": "count: 2.5",
+    "decode": {
+      "ok": {
+        "value": {
+          "count": 2.5
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "count: toon: cannot assign non-integer 2.5 to int"
+    }
+  },
+  {
+    "name": "type-number-into-string",
+    "doc": "name: 12",
+    "decode": {
+      "ok": {
+        "value": {
+          "name": 12
+        }
+      }
+    },
+    "unmarshal": {
+      "ok": {
+        "name": "",
+        "count": 0,
+        "ok": false,
+        "tags": null,
+        "note": null,
+        "any": null,
+        "sub": {
+          "title": ""
+        },
+        "Plain": ""
+      },
+      "err": "name: toon: cannot assign float64 to string"
+    }
+  }
+]

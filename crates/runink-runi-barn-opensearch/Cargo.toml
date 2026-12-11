@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "runink-runi-barn-opensearch"
+version = "0.1.0"
+description = "Index a Barn table's change feed into OpenSearch through the _bulk API: idempotent replays, partial-failure reports, retry with backoff."
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+repository = "https://github.com/org-runink/barn"
+homepage = "https://github.com/org-runink/barn"
+authors = ["Runink"]
+readme = "README.md"
+keywords = ["barn", "opensearch", "bulk", "indexing", "change-feed"]
+categories = ["database", "web-programming::http-client"]
+
+[features]
+# The bundled blocking HTTP client (ureq, TLS through rustls). Turn it off to
+# bring your own `HttpClient` and keep the dependency tree to serde_json.
+default = ["ureq-client"]
+ureq-client = ["dep:ureq"]
+
+[lib]
+name = "runi_barn_opensearch"
+
+[dependencies]
+runi-barn = { package = "runink-runi-barn", path = "../runink-runi-barn", version = "0.2.0" }
+runi-context = { package = "runink-runi-context", path = "../runink-runi-context", version = "0.1.0" }
+serde_json = { version = "1", default-features = false, features = ["std"] }
+ureq = { version = "3", default-features = false, features = ["rustls"], optional = true }
+
+[dev-dependencies]
+runi-seal = { package = "runink-runi-seal", path = "../runink-runi-seal", version = "0.1.0" }

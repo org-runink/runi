@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "runink-runi-forecast"
+version = "0.1.0"
+description = "ARIMAX fitting and forecasting, and seasonal decomposition (period detection, Fourier seasonality, trend changepoints), std only."
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Runink <contact@runink.org>"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://runink.org"
+documentation = "https://docs.rs/runink-runi-forecast"
+readme = "README.md"
+keywords = ["arima", "forecasting", "time-series", "seasonality", "statistics"]
+categories = ["science", "mathematics"]
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE"]
+
+[[bench]]
+name = "arimax"
+harness = false
+
+[[bench]]
+name = "season"
+harness = false
+
+
+[lib]
+name = "runi_forecast"

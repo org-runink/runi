@@ -1,0 +1,26 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "runink-runi-budget"
+version = "0.1.0"
+description = "One deadline split between the phases of a piece of work, with an honest ledger of how each spent its share."
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Runink <contact@runink.org>"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://runink.org"
+documentation = "https://docs.rs/runink-runi-budget"
+readme = "README.md"
+keywords = ["deadline", "timeout", "budget", "latency", "scheduling"]
+categories = ["concurrency", "algorithms"]
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE"]
+
+[lib]
+name = "runi_budget"
+
+[dependencies]
+
+[[bench]]
+name = "budget"
+harness = false
