@@ -287,6 +287,16 @@ func (t *Table) noLaterLog(ctx context.Context, v int64) error {
 	case err != nil:
 		return fmt.Errorf("barn: read log v%d: %w", v+1, err)
 	default:
+		// v+1 exists. Logs are append-only and v is written before v+1, so a writer that
+		// committed v and v+1 between our two reads makes v appear late, not missing.
+		// Look at v once more; only a v that is STILL absent is a hole.
+		_, gerr := t.readObject(ctx, t.logKey(v))
+		if gerr == nil {
+			return nil
+		}
+		if !errors.Is(gerr, ErrNotFound) {
+			return fmt.Errorf("barn: read log v%d: %w", v, gerr)
+		}
 		return fmt.Errorf("%w: log v%d is missing but v%d exists (gap in the log)", ErrCorrupt, v, v+1)
 	}
 }
