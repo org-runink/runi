@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package barn is an append-only, versioned key/value table kept entirely on
-// the object store — the Delta/Iceberg ("Snowflake/Databricks-style") pattern,
-// scaled down to application metadata. There is no database process: a table is
-// a set of immutable Avro data files plus a transaction log of JSON entries, and
-// the only coordination primitive is the object store's atomic create
+// the object store — the Delta/Iceberg pattern, scaled down to application
+// metadata. There is no database process: a table is a set of immutable Avro
+// data files plus a transaction log of JSON entries, and the only coordination
+// primitive is the object store's atomic create
 // (PutIfAbsent: an atomic create).
+//
+// This package is the table engine on its own. Runink BARN, the open-source
+// application metastore engine built on this design, adds a read-only SQL
+// endpoint and a single-node install on top of it: https://docs.runink.org/barn/
 //
 // # Layout
 //
