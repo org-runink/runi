@@ -270,6 +270,10 @@ func (b *Budget) allowance(ph Phase) time.Duration {
 // alone, and after Finalize nothing is recorded at all. Beginning a phase
 // that has ended starts it again with a fresh record.
 func (b *Budget) Begin(parent context.Context, name string) (context.Context, context.CancelFunc, bool) {
+	// The instant is taken BEFORE the allowance is read: the allowance is what was left
+	// then, so started+slice can never pass the deadline. context.WithTimeout would restart
+	// the clock after the call gap (lock, scheduling) and could end past it.
+	started := time.Now()
 	ph, known := b.byName[name]
 	var slice time.Duration
 	if known {
@@ -293,7 +297,7 @@ func (b *Budget) Begin(parent context.Context, name string) (context.Context, co
 		return cancelled(parent)
 	}
 	rec.Status = Running
-	ctx, cancel := context.WithTimeout(parent, slice)
+	ctx, cancel := context.WithDeadline(parent, started.Add(slice))
 	return ctx, cancel, true
 }
 
