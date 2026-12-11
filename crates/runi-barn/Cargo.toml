@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "runi-barn"
+version = "0.2.1"
+description = "Append-only versioned key/value tables on an object store: Avro data files, a JSON commit log, time travel, every object sealed at rest."
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Runink"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://docs.runink.org/barn/"
+documentation = "https://docs.rs/runi-barn"
+readme = "README.md"
+keywords = ["barn", "key-value", "versioned", "time-travel", "object-store"]
+categories = ["database-implementations", "data-structures"]
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md", "MULTITABLE.md", "ERRORS.md"]
+
+[package.metadata.docs.rs]
+all-features = true
+targets = ["x86_64-unknown-linux-gnu"]
+
+
+[dependencies]
+runi-avro = { package = "runi-avro", path = "../runi-avro", version = "0.1.0" }
+runi-context = { package = "runi-context", path = "../runi-context", version = "0.1.0" }
+runi-seal = { package = "runi-seal", path = "../runi-seal", version = "0.1.0" }
+serde_json = { version = "1.0.100", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "barn"
+harness = false

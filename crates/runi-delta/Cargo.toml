@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "runi-delta"
+version = "0.1.1"
+description = "Embedded Delta Lake tables (Parquet data + _delta_log JSON), every file sealed at rest."
+edition = "2024"
+rust-version = "1.90"
+license = "Apache-2.0"
+authors = ["Runink"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://docs.runink.org/runi/user-guide/rust-crates/"
+documentation = "https://docs.rs/runi-delta"
+readme = "README.md"
+keywords = ["delta-lake", "parquet", "table", "time-travel", "embedded"]
+categories = ["database-implementations", "encoding"]
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md"]
+
+[package.metadata.docs.rs]
+all-features = true
+targets = ["x86_64-unknown-linux-gnu"]
+
+
+[dependencies]
+runi-seal = { package = "runi-seal", path = "../runi-seal", version = "0.1.0" }
+serde_json = { version = "1.0.100", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "delta"
+harness = false

@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+#
+# runi-toon: strict TOON reader and writer over a dynamic value model. Standard library only.
+[package]
+name = "runi-toon"
+version = "0.1.1"
+description = "TOON, the token-frugal table format models write: reader, writer, typed encode/decode"
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Runink <contact@runink.org>"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://docs.runink.org/runi/user-guide/rust-crates/"
+documentation = "https://docs.rs/runi-toon"
+readme = "README.md"
+keywords = ["toon", "serialization", "llm", "tokens", "table"]
+categories = ["encoding", "parser-implementations"]
+include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE"]
+
+
+[dependencies]
+
+# The toon-go goldens (tests/fixtures/toongo) are JSON.
+[dev-dependencies]
+serde_json = "1"
+
+[[bench]]
+name = "toon"
+harness = false

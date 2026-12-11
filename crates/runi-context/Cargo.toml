@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "runi-context"
+version = "0.1.1"
+description = "Cancellation and deadlines for blocking waits, the std-only analogue of Go's context.Context."
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Runink <contact@runink.org>"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://docs.runink.org/runi/user-guide/rust-crates/"
+documentation = "https://docs.rs/runi-context"
+readme = "README.md"
+keywords = ["cancellation", "deadline", "timeout", "context", "concurrency"]
+categories = ["concurrency", "rust-patterns"]
+include = ["src/**", "README.md", "LICENSE"]
+
+
+[dependencies]
