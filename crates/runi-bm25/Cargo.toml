@@ -24,3 +24,7 @@ include = ["src/**", "tests/**", "benches/**", "README.md", "LICENSE"]
 [[bench]]
 name = "bm25"
 harness = false
+
+[[bench]]
+name = "baseline"
+harness = false
