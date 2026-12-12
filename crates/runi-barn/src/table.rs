@@ -12,7 +12,11 @@ use runi_avro::CODEC_DEFLATE;
 use runi_context::{Context, Wake};
 use runi_seal::Sealer;
 
-use crate::data::{DataRow, ROW_SCHEMA, data_file_created, marshal_row, micros, unmarshal_row};
+use crate::cache::{DataFile, Run, merge_runs};
+use crate::data::{
+    DataRow, PutRow, ROW_SCHEMA, data_file_created, marshal_put_row, marshal_row, micros,
+    unmarshal_row,
+};
 use crate::error::{Error, ErrorKind, Result, check};
 use crate::filestore::hex;
 use crate::log::{
@@ -35,6 +39,7 @@ pub struct Options {
     pub(crate) clock: Clock,
     pub(crate) backoff_base: Duration,
     pub(crate) backoff_max: Duration,
+    pub(crate) read_cache_bytes: usize,
 }
 
 impl Default for Options {
@@ -47,6 +52,7 @@ impl Default for Options {
             clock: Arc::new(SystemTime::now),
             backoff_base: Duration::from_millis(2),
             backoff_max: Duration::from_millis(250),
+            read_cache_bytes: crate::cache::DEFAULT_CACHE_BYTES,
         }
     }
 }
@@ -58,6 +64,7 @@ impl std::fmt::Debug for Options {
             .field("checkpoint_every", &self.checkpoint_every)
             .field("small_file_bytes", &self.small_file_bytes)
             .field("tombstone_ratio", &self.tombstone_ratio)
+            .field("read_cache_bytes", &self.read_cache_bytes)
             .finish_non_exhaustive()
     }
 }
@@ -86,6 +93,16 @@ impl Options {
     pub fn compaction(mut self, small_file_bytes: i64, tombstone_ratio: f64) -> Self {
         self.small_file_bytes = small_file_bytes;
         self.tombstone_ratio = tombstone_ratio;
+        self
+    }
+
+    /// Bounds the decoded rows a table handle keeps in memory between reads
+    /// (default 64 MiB; 0 keeps nothing, so every read decodes its files again).
+    /// Data files never change, so a kept file is exactly what a read would
+    /// decode again.
+    #[must_use]
+    pub fn read_cache_bytes(mut self, bytes: usize) -> Self {
+        self.read_cache_bytes = bytes;
         self
     }
 
@@ -153,6 +170,7 @@ pub struct Table {
     cp_err: Mutex<Option<Error>>,
     jitter: AtomicU64,
     gcache: Mutex<Option<crate::group::GroupCache>>,
+    pub(crate) dcache: crate::cache::DataCache,
     #[cfg(test)]
     pub(crate) hooks: TestHooks,
 }
@@ -325,6 +343,7 @@ impl Table {
             }
         }
         opts.max_attempts = opts.max_attempts.max(1);
+        let opts_cache = opts.read_cache_bytes;
         let mut seed = [0u8; 8];
         runi_seal::random(&mut seed).map_err(|e| Error::with_source(ErrorKind::Seal, e))?;
         Ok(Table {
@@ -339,6 +358,7 @@ impl Table {
             cp_err: Mutex::new(None),
             jitter: AtomicU64::new(u64::from_le_bytes(seed)),
             gcache: Mutex::new(None),
+            dcache: crate::cache::DataCache::new(opts_cache),
             #[cfg(test)]
             hooks: TestHooks::default(),
         })
@@ -555,6 +575,11 @@ impl Table {
     /// entries are never deleted, so a missing or stale hint or checkpoint only
     /// costs replay, never correctness.
     pub(crate) fn load_state(&self, ctx: &Context, target: Option<i64>) -> Result<Arc<State>> {
+        if target.is_none()
+            && let Some(s) = self.unchanged_head(ctx)
+        {
+            return Ok(s);
+        }
         let (floor, head) = self.log_extent(ctx)?;
         let at_head = target.is_none_or(|t| t == head);
         let target = target.unwrap_or(head);
@@ -580,7 +605,13 @@ impl Table {
         }
         .unwrap_or_else(|| Arc::new(State::at(floor - 1, floor, HashMap::new())));
 
-        let cp = self.best_checkpoint(ctx, target, at_head)?;
+        // A base already at the target needs no checkpoint: the hint and the
+        // listing could only name an older one.
+        let cp = if base.version == target {
+            0
+        } else {
+            self.best_checkpoint(ctx, target, at_head)?
+        };
         if cp > base.version && cp >= floor {
             match self.read_checkpoint(ctx, cp, floor) {
                 Ok(s) => base = Arc::new(s),
@@ -612,6 +643,37 @@ impl Table {
         Ok(s)
     }
 
+    /// How many head reads in a row may trust the cached head before the log
+    /// is listed in full again (the listing also checks the whole extent).
+    pub(crate) const FULL_CHECK_EVERY: u64 = 4096; // a power of two
+
+    /// The cached head, when the log provably has nothing newer: the object
+    /// that would be the next version does not exist. A newer version, any
+    /// store error, or every `FULL_CHECK_EVERY`th read falls back to the full
+    /// listing, which then answers (and reports errors) exactly as before.
+    fn unchanged_head(&self, ctx: &Context) -> Option<Arc<State>> {
+        let c = {
+            let h = self.head.read().unwrap_or_else(PoisonError::into_inner);
+            Arc::clone(h.cache.as_ref()?)
+        };
+        // Counted per thread: a shared counter would be the one cache line every
+        // concurrent reader fights over.
+        thread_local! {
+            static READS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+        }
+        let n = READS.with(|c| {
+            c.set(c.get().wrapping_add(1));
+            c.get()
+        });
+        if n & (Self::FULL_CHECK_EVERY - 1) == 0 || check(ctx).is_err() {
+            return None;
+        }
+        match self.st.get(ctx, &self.log_key(c.version + 1)) {
+            Err(e) if e.is(ErrorKind::NotFound) => Some(c),
+            _ => None,
+        }
+    }
+
     fn remember(&self, s: &Arc<State>) {
         let mut h = self.head.write().unwrap_or_else(PoisonError::into_inner);
         if h.cache
@@ -622,11 +684,13 @@ impl Table {
         }
     }
 
-    /// The state this handle may commit on top of without re-reading the log:
-    /// set only by a commit this handle won.
-    pub(crate) fn speculative_head(&self) -> Option<Arc<State>> {
-        let h = self.head.read().unwrap_or_else(PoisonError::into_inner);
-        if h.at_head { h.cache.clone() } else { None }
+    /// The state this handle may commit on top of without re-reading the log
+    /// (set only by a commit this handle won), taken out of the cache so a commit that holds the only reference can extend it in place. The
+    /// commit puts the new head back when it wins; if it does not, the next
+    /// read loads the head again.
+    fn take_speculative_head(&self) -> Option<Arc<State>> {
+        let mut h = self.head.write().unwrap_or_else(PoisonError::into_inner);
+        if h.at_head { h.cache.take() } else { None }
     }
 
     fn won_version(&self, s: Arc<State>) {
@@ -751,8 +815,8 @@ impl Table {
     /// to [`Table::delete_unreferenced`].
     pub(crate) fn commit_tracked(&self, ctx: &Context, a: &Action) -> (Result<i64>, bool) {
         let mut saw_exists = false;
-        if let Some(s) = self.speculative_head() {
-            match self.attempt_commit(ctx, a, &s, &mut saw_exists) {
+        if let Some(s) = self.take_speculative_head() {
+            match self.attempt_commit_arc(ctx, a, s, &mut saw_exists) {
                 Ok(Some(v)) => return (Ok(v), saw_exists),
                 Ok(None) => {}
                 Err(e) => return (Err(e), saw_exists),
@@ -799,6 +863,18 @@ impl Table {
         s: &Arc<State>,
         saw_exists: &mut bool,
     ) -> Result<Option<i64>> {
+        self.attempt_commit_arc(ctx, a, Arc::clone(s), saw_exists)
+    }
+
+    /// [`Table::attempt_commit`] on a state the caller hands over. When nothing
+    /// else holds it the next state is built in place, not copied.
+    fn attempt_commit_arc(
+        &self,
+        ctx: &Context,
+        a: &Action,
+        s: Arc<State>,
+        saw_exists: &mut bool,
+    ) -> Result<Option<i64>> {
         // Checked on every attempt, so a writer that began before the table was
         // adopted is refused at its next try (the adopt fence makes it retry).
         self.ensure_ungrouped(ctx)?;
@@ -839,7 +915,13 @@ impl Table {
         };
         // Apply first: an entry that does not chain must not be published.
         // (Checking before the write means a refused action never reaches the store.)
-        let next = s.apply(&e)?;
+        let next = match Arc::try_unwrap(s) {
+            Ok(mut owned) => {
+                owned.apply_here(&e)?;
+                owned
+            }
+            Err(shared) => shared.apply(&e)?,
+        };
         let body = self.marshal_log(&e)?;
         match self.write_new(ctx, &self.log_key(e.version), &body) {
             Ok(()) => {}
@@ -979,6 +1061,19 @@ impl Table {
     /// Writes rows (in the given order) as one immutable, sealed OCF and
     /// returns its log entry. Nothing references it until a commit does.
     pub(crate) fn write_data_file(&self, ctx: &Context, rs: &[DataRow]) -> Result<FileEntry> {
+        self.write_file_of(ctx, rs, marshal_row, |r| (r.key.as_str(), r.del))
+    }
+
+    /// [`Table::write_data_file`] for any row representation: `marshal` must
+    /// encode exactly what `marshal_row` would for the equivalent [`DataRow`], and
+    /// `meta` names a row's key and whether it is a tombstone.
+    fn write_file_of<T>(
+        &self,
+        ctx: &Context,
+        rs: &[T],
+        marshal: impl FnMut(&mut runi_avro::Encoder, &T),
+        meta: impl Fn(&T) -> (&str, bool),
+    ) -> Result<FileEntry> {
         let mut buf = Vec::with_capacity(256 + rs.len() * 48);
         #[cfg(test)]
         if self.hooks.fail_encode_rows.load(Ordering::Relaxed) {
@@ -987,7 +1082,7 @@ impl Table {
                 "barn: encode: no entropy for the sync marker",
             ));
         }
-        runi_avro::write_ocf(&mut buf, ROW_SCHEMA, CODEC_DEFLATE, rs, marshal_row)
+        runi_avro::write_ocf(&mut buf, ROW_SCHEMA, CODEC_DEFLATE, rs, marshal)
             .map_err(|e| Error::new(ErrorKind::Encode, format!("barn: encode: {e}")))?;
         let mut fe = FileEntry {
             path: self.new_data_path()?,
@@ -996,11 +1091,12 @@ impl Table {
             ..FileEntry::default()
         };
         if let Some(first) = rs.first() {
-            let (mut lo, mut hi) = (first.key.as_str(), first.key.as_str());
+            let (mut lo, mut hi) = (meta(first).0, meta(first).0);
             for r in rs {
-                lo = lo.min(r.key.as_str());
-                hi = hi.max(r.key.as_str());
-                fe.dels += i64::from(r.del);
+                let (k, del) = meta(r);
+                lo = lo.min(k);
+                hi = hi.max(k);
+                fe.dels += i64::from(del);
             }
             fe.min_key = lo.to_owned();
             fe.max_key = hi.to_owned();
@@ -1017,14 +1113,7 @@ impl Table {
         let body = self
             .read_object(ctx, &key)
             .map_err(|e| e.context(format_args!("barn: read {}", fe.path)))?;
-        let (_, mut rows) = runi_avro::read_ocf_bytes(&body, unmarshal_row)
-            .map_err(|e| corrupt(format!("decode {}: {e}", fe.path)))?;
-        for r in &mut rows {
-            if r.ver == 0 {
-                r.ver = fe.version;
-            }
-        }
-        Ok(rows)
+        decode_data_file(fe, &body)
     }
 
     /// Reads `files` with bounded parallelism, preserving order.
@@ -1033,15 +1122,26 @@ impl Table {
         ctx: &Context,
         files: &[&FileEntry],
     ) -> Result<Vec<Vec<DataRow>>> {
+        self.par_read(files, &|f| self.read_data_file(ctx, f))
+    }
+
+    /// Runs `read` on every file with bounded parallelism, preserving order;
+    /// the first failure (in file order) is returned and later files may be
+    /// skipped.
+    fn par_read<T: Send>(
+        &self,
+        files: &[&FileEntry],
+        read: &(dyn Fn(&FileEntry) -> Result<T> + Sync),
+    ) -> Result<Vec<T>> {
         let workers = files.len().min(READ_PARALLELISM).min(workers_max());
         if workers <= 1 {
-            return files.iter().map(|f| self.read_data_file(ctx, f)).collect();
+            return files.iter().map(|f| read(f)).collect();
         }
         let next = AtomicUsize::new(0);
         let failed = std::sync::atomic::AtomicBool::new(false);
-        let mut slots: Vec<Option<Result<Vec<DataRow>>>> = Vec::with_capacity(files.len());
+        let mut slots: Vec<Option<Result<T>>> = Vec::with_capacity(files.len());
         slots.resize_with(files.len(), || None);
-        let parts: Vec<Vec<(usize, Result<Vec<DataRow>>)>> = std::thread::scope(|sc| {
+        let parts: Vec<Vec<(usize, Result<T>)>> = std::thread::scope(|sc| {
             let handles: Vec<_> = (0..workers)
                 .map(|_| {
                     sc.spawn(|| {
@@ -1052,7 +1152,7 @@ impl Table {
                             }
                             let i = next.fetch_add(1, Ordering::Relaxed);
                             let Some(f) = files.get(i) else { break };
-                            let r = self.read_data_file(ctx, f);
+                            let r = read(f);
                             if r.is_err() {
                                 failed.store(true, Ordering::Relaxed);
                             }
@@ -1090,6 +1190,54 @@ impl Table {
                 "barn: a data file reader panicked",
             )),
         }
+    }
+
+    /// One data file, decoded: the store is asked for the object every time
+    /// (so its failures, and any change to the object, surface exactly as in
+    /// [`Table::read_data_file`]); only the open, inflate and decode of an
+    /// object whose sealed bytes are identical to the kept copy are skipped,
+    /// and identical bytes under the same sealer decode identically.
+    fn fetch_data_file(&self, ctx: &Context, fe: &FileEntry) -> Result<Arc<DataFile>> {
+        let key = format!("{}{}", self.root, fe.path);
+        let sealed = self
+            .st
+            .get(ctx, &key)
+            .map_err(|e| e.context(format_args!("barn: read {}", fe.path)))?;
+        if let Some(df) = self.dcache.get(&fe.path, fe.version)
+            && df.sealed == sealed
+        {
+            return Ok(df);
+        }
+        let body = self
+            .open_sealed(&key, &sealed)
+            .map_err(|e| e.context(format_args!("barn: read {}", fe.path)))?;
+        let rows = decode_data_file(fe, &body)?;
+        let df = Arc::new(DataFile::new(rows, fe.version, sealed));
+        self.dcache.put(&fe.path, &df);
+        Ok(df)
+    }
+
+    /// The decoded data files for `files`, in the same order. Reads are
+    /// sequential while they are fast (an in-memory store or a warm page
+    /// cache) and fan out to the bounded worker pool once they are not.
+    pub(crate) fn cached_files(
+        &self,
+        ctx: &Context,
+        files: &[&FileEntry],
+    ) -> Result<Vec<Arc<DataFile>>> {
+        const SEQUENTIAL_BUDGET: Duration = Duration::from_micros(60);
+        let mut out = Vec::with_capacity(files.len());
+        let t0 = std::time::Instant::now();
+        let mut i = 0;
+        while i < files.len() {
+            if files.len() - i >= 2 && i > 0 && t0.elapsed() > SEQUENTIAL_BUDGET {
+                out.extend(self.par_read(&files[i..], &|f| self.fetch_data_file(ctx, f))?);
+                return Ok(out);
+            }
+            out.push(self.fetch_data_file(ctx, files[i])?);
+            i += 1;
+        }
+        Ok(out)
     }
 
     /// Reads `files` and returns, per matching key, the row with the greatest
@@ -1151,8 +1299,23 @@ impl Table {
             return Err(Error::new(ErrorKind::Invalid, "barn: put with no rows"));
         }
         let now = micros(self.now());
-        let rs = rows_to_data(rows, now)?;
-        self.append(ctx, &rs, None)
+        // Borrowed rows: the payloads are encoded straight from the caller's
+        // slice, with no per-row copy.
+        let mut rs: Vec<PutRow<'_>> = Vec::with_capacity(rows.len());
+        for (i, r) in rows.iter().enumerate() {
+            if r.key.is_empty() {
+                return Err(Error::new(ErrorKind::Invalid, "barn: empty key"));
+            }
+            rs.push(PutRow {
+                key: &r.key,
+                payload: &r.payload,
+                ts: now,
+                ord: i as i64,
+            });
+        }
+        self.append_with(ctx, None, |t| {
+            t.write_file_of(ctx, &rs, marshal_put_row, |r| (r.key, false))
+        })
     }
 
     /// Writes tombstones for keys in one commit and returns its version.
@@ -1167,8 +1330,18 @@ impl Table {
     }
 
     pub(crate) fn append(&self, ctx: &Context, rs: &[DataRow], ts: Option<i64>) -> Result<i64> {
+        self.append_with(ctx, ts, |t| t.write_data_file(ctx, rs))
+    }
+
+    /// Writes one data file with `write`, then commits it as an append.
+    fn append_with(
+        &self,
+        ctx: &Context,
+        ts: Option<i64>,
+        write: impl FnOnce(&Self) -> Result<FileEntry>,
+    ) -> Result<i64> {
         self.ensure_ungrouped(ctx)?;
-        let fe = self.write_data_file(ctx, rs)?;
+        let fe = write(self)?;
         let a = Action {
             op: OP_APPEND,
             add: vec![fe],
@@ -1296,9 +1469,19 @@ impl Snapshot<'_> {
             .iter()
             .filter(|f| f.min_key.as_str() <= key && key <= f.max_key.as_str())
             .collect();
-        let best = self.t.merge(ctx, &files, |k| k == key)?;
-        match best.into_iter().next() {
-            Some(r) if !r.del => Ok((r.into_record(), true)),
+        let dfs = self.t.cached_files(ctx, &files)?;
+        // The newest row of the key; the first of equals wins, as in `merge`.
+        let mut best: Option<&DataRow> = None;
+        for df in &dfs {
+            for &i in df.eq_range(key) {
+                let r = &df.rows[i as usize];
+                if best.is_none_or(|b| r.newer(b)) {
+                    best = Some(r);
+                }
+            }
+        }
+        match best {
+            Some(r) if !r.del => Ok((r.to_record(), true)),
             _ => Ok((
                 Record {
                     key: String::new(),
@@ -1320,14 +1503,23 @@ impl Snapshot<'_> {
             .iter()
             .filter(|f| may_hold(f, prefix, end.as_deref()))
             .collect();
-        let best = self.t.merge(ctx, &files, |k| k.starts_with(prefix))?;
-        let mut out: Vec<Record> = best
-            .into_iter()
-            .filter(|r| !r.del)
-            .map(DataRow::into_record)
+        let dfs = self.t.cached_files(ctx, &files)?;
+        let runs: Vec<Run<'_>> = dfs
+            .iter()
+            .map(|d| Run {
+                file: d,
+                idx: d.prefix_range(prefix),
+            })
             .collect();
-        // Nearly sorted for a table written in key order: a linear check.
-        out.sort_by(|a, b| a.key.cmp(&b.key));
+        let winners = merge_runs(&runs);
+        // Sized up front: a filtered iterator would grow the vector by doubling.
+        let mut out = Vec::with_capacity(winners.len());
+        out.extend(
+            winners
+                .into_iter()
+                .filter(|r| !r.del)
+                .map(DataRow::to_record),
+        );
         Ok(out)
     }
 
@@ -1400,4 +1592,16 @@ pub(crate) fn same_commit(got: &LogEntry, want: &LogEntry) -> bool {
         && got.add.iter().zip(&want.add).all(|(g, w)| {
             g.path == w.path && g.rows == w.rows && g.bytes == w.bytes && g.dels == w.dels
         })
+}
+
+/// Decodes an opened data file and resolves ver 0 to the file's add version.
+fn decode_data_file(fe: &FileEntry, body: &[u8]) -> Result<Vec<DataRow>> {
+    let (_, mut rows) = runi_avro::read_ocf_bytes(body, unmarshal_row)
+        .map_err(|e| corrupt(format!("decode {}: {e}", fe.path)))?;
+    for r in &mut rows {
+        if r.ver == 0 {
+            r.ver = fe.version;
+        }
+    }
+    Ok(rows)
 }

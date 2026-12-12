@@ -3,6 +3,17 @@
 All notable changes to runi-barn are recorded here. This project follows Semantic Versioning
 (0.x: a minor release may change the public API; see the notes per release).
 
+## Unreleased
+
+Performance, no behaviour change. Same API and same bytes on disk (additions only: `Options::read_cache_bytes`).
+
+- Reads keep the decoded rows of each data file (bounded, default 64 MiB per table handle, `Options::read_cache_bytes(0)` turns it off). The store is still asked for the object on every read and a kept file is used only when the sealed bytes are identical, so a changed, removed or unreadable object surfaces exactly as before.
+- A point read is a binary search in the file's sorted order; a scan merges sorted runs (concatenating files whose key ranges do not touch) instead of hashing every row.
+- A handle that already holds the head checks the next log object instead of listing the whole log (a newer commit, any store error, and every 4096th read fall back to the full listing). A cached head no longer re-reads the checkpoint hint.
+- A commit that holds the only reference to the handle's head extends it in place; `put` encodes straight from the caller's rows.
+- `MemStore` is split over 16 ordered maps (list is still sorted and complete).
+- Measured on rnk-evo with `benches/latency.rs`, medians of 10 runs, same host and run, before then after: memory-store point get p50 20.4 to 1.1 us, scan of 10k rows 1650 to 813 us, 100-row commit 43.8 to 24.6 us, one-row commit 22.2 to 6.0 us, 32-thread get 376k to 4.45M ops/s; directory store on tmpfs: get 33.3 to 3.2 us, scan 1914 to 851 us, 100-row commit 49.6 to 40.3 us. See `benches/results/README.md`.
+
 ## 0.2.0
 
 New: multi-table atomic commit.

@@ -4,7 +4,7 @@
 //! The object-store surface a table needs, and [`MemStore`], its in-memory
 //! reference implementation.
 
-use std::collections::HashMap;
+use std::collections::BTreeMap;
 use std::sync::{Arc, PoisonError, RwLock};
 
 use runi_context::Context;
@@ -92,10 +92,23 @@ pub(crate) type FailHook = Arc<dyn Fn(&str) -> Result<()> + Send + Sync>;
 /// objects, so it never holds plaintext either.
 ///
 /// `MemStore::default()` is an empty store.
-#[derive(Default)]
 pub struct MemStore {
-    objects: RwLock<HashMap<String, Arc<[u8]>>>,
+    /// Objects, split over [`SHARDS`] ordered maps by a hash of the key, so
+    /// readers of different keys do not contend on one lock.
+    objects: Vec<RwLock<BTreeMap<String, Arc<[u8]>>>>,
     fail_put_if_absent: RwLock<Option<FailHook>>,
+}
+
+/// How many ordered maps a [`MemStore`] splits its objects over.
+const SHARDS: usize = 16;
+
+impl Default for MemStore {
+    fn default() -> Self {
+        MemStore {
+            objects: (0..SHARDS).map(|_| RwLock::new(BTreeMap::new())).collect(),
+            fail_put_if_absent: RwLock::new(None),
+        }
+    }
 }
 
 impl std::fmt::Debug for MemStore {
@@ -115,15 +128,26 @@ impl MemStore {
     /// How many objects are stored.
     pub fn num_objects(&self) -> usize {
         self.objects
-            .read()
-            .unwrap_or_else(PoisonError::into_inner)
-            .len()
+            .iter()
+            .map(|s| s.read().unwrap_or_else(PoisonError::into_inner).len())
+            .sum()
+    }
+
+    /// The shard `key` lives in. The last bytes of a key are the ones that
+    /// vary (a version number, a random name), so they are what is hashed.
+    fn shard(&self, key: &str) -> &RwLock<BTreeMap<String, Arc<[u8]>>> {
+        let b = key.as_bytes();
+        let mut h: u32 = 0x811c_9dc5;
+        for &x in &b[b.len().saturating_sub(12)..] {
+            h = (h ^ u32::from(x)).wrapping_mul(0x0100_0193);
+        }
+        &self.objects[(h >> 8) as usize % SHARDS]
     }
 
     /// Replaces an object unconditionally (tests corrupt objects with it).
     #[cfg(test)]
     pub(crate) fn overwrite(&self, key: &str, data: &[u8]) {
-        self.objects
+        self.shard(key)
             .write()
             .unwrap_or_else(PoisonError::into_inner)
             .insert(key.to_owned(), Arc::from(data));
@@ -167,7 +191,7 @@ impl<S: SealingStore + ?Sized> SealingStore for Arc<S> {}
 impl Store for MemStore {
     fn put(&self, ctx: &Context, key: &str, data: &[u8]) -> Result<()> {
         check(ctx)?;
-        self.objects
+        self.shard(key)
             .write()
             .unwrap_or_else(PoisonError::into_inner)
             .insert(key.to_owned(), Arc::from(data));
@@ -184,7 +208,10 @@ impl Store for MemStore {
         if let Some(hook) = hook {
             hook(key)?;
         }
-        let mut objects = self.objects.write().unwrap_or_else(PoisonError::into_inner);
+        let mut objects = self
+            .shard(key)
+            .write()
+            .unwrap_or_else(PoisonError::into_inner);
         if objects.contains_key(key) {
             return Err(Error::exists(key));
         }
@@ -194,7 +221,10 @@ impl Store for MemStore {
 
     fn get(&self, ctx: &Context, key: &str) -> Result<Vec<u8>> {
         check(ctx)?;
-        let objects = self.objects.read().unwrap_or_else(PoisonError::into_inner);
+        let objects = self
+            .shard(key)
+            .read()
+            .unwrap_or_else(PoisonError::into_inner);
         match objects.get(key) {
             Some(b) => Ok(b.to_vec()),
             None => Err(Error::not_found(key)),
@@ -204,20 +234,29 @@ impl Store for MemStore {
     /// Sorted, so answers are deterministic (the contract allows any order).
     fn list(&self, ctx: &Context, prefix: &str) -> Result<Vec<String>> {
         check(ctx)?;
-        let objects = self.objects.read().unwrap_or_else(PoisonError::into_inner);
-        let mut out: Vec<String> = objects
-            .keys()
-            .filter(|k| k.starts_with(prefix))
-            .cloned()
-            .collect();
-        drop(objects);
+        let mut out: Vec<String> = Vec::new();
+        for shard in &self.objects {
+            let objects = shard.read().unwrap_or_else(PoisonError::into_inner);
+            // Each map is ordered, so its keys with the prefix are one
+            // contiguous run starting at the prefix itself.
+            out.extend(
+                objects
+                    .range::<str, _>((
+                        std::ops::Bound::Included(prefix),
+                        std::ops::Bound::Unbounded,
+                    ))
+                    .map(|(k, _)| k)
+                    .take_while(|k| k.starts_with(prefix))
+                    .cloned(),
+            );
+        }
         out.sort_unstable();
         Ok(out)
     }
 
     fn delete(&self, ctx: &Context, key: &str) -> Result<()> {
         check(ctx)?;
-        self.objects
+        self.shard(key)
             .write()
             .unwrap_or_else(PoisonError::into_inner)
             .remove(key);

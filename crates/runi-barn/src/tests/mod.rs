@@ -31,6 +31,7 @@ mod order_clock_test;
 mod own_commit_test;
 mod perf_test;
 mod property_test;
+mod read_path_test;
 mod residue_test;
 mod seal_test;
 mod store_test;

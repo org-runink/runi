@@ -39,6 +39,15 @@ impl DataRow {
         self.ord > than.ord
     }
 
+    pub(crate) fn to_record(&self) -> Record {
+        Record {
+            key: self.key.clone(),
+            payload: self.payload.clone(),
+            version: self.ver,
+            ts: from_micros(self.ts),
+        }
+    }
+
     pub(crate) fn into_record(self) -> Record {
         Record {
             key: self.key,
@@ -117,4 +126,22 @@ pub(crate) fn data_file_created(path: &str) -> Option<SystemTime> {
     }
     let ts = u64::from_str_radix(&name[..16], 16).ok()?;
     Some(from_micros(ts as i64))
+}
+
+/// A row to put, borrowed from the caller: encodes exactly as the
+/// [`DataRow`] `rows_to_data` would build for it (a put, version 0).
+pub(crate) struct PutRow<'a> {
+    pub(crate) key: &'a str,
+    pub(crate) payload: &'a [u8],
+    pub(crate) ts: i64,
+    pub(crate) ord: i64,
+}
+
+pub(crate) fn marshal_put_row(e: &mut Encoder, r: &PutRow<'_>) {
+    e.string(r.key);
+    e.long(0);
+    e.long(r.ts);
+    e.blob(r.payload);
+    e.long(0);
+    e.long(r.ord);
 }

@@ -98,6 +98,7 @@
 //! beyond the key, no SQL.
 #![forbid(unsafe_code)]
 
+mod cache;
 mod data;
 mod error;
 mod filestore;
