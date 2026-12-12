@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Runink
+// SPDX-FileCopyrightText: 2026 Daniel Paes
 // SPDX-License-Identifier: Apache-2.0
 
 //! The allocation claims of fast_test.go, measured with a counting global

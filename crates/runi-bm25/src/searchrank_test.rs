@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Runink
+// SPDX-FileCopyrightText: 2026 Daniel Paes
 // SPDX-License-Identifier: Apache-2.0
 
 //! Ports searchrank_test.go: scoring into a flat slice and building the

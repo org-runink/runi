@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Runink
+// SPDX-FileCopyrightText: 2026 Daniel Paes
 // SPDX-License-Identifier: Apache-2.0
 
 //! ports detect_test.go: behaviour every detector promises, on seeded

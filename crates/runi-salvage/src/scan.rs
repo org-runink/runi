@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Runink
+// SPDX-FileCopyrightText: 2026 Daniel Paes
 // SPDX-License-Identifier: Apache-2.0
 
 //! The scanner: every top-level balanced value in a text, in one pass.

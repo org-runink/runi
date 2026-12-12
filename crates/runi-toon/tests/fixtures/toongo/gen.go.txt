@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: LicenseRef-Runink-Proprietary
-// SPDX-FileCopyrightText: 2026 Runink
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: 2026 Daniel Paes
 
 // The oracle for runi-toon's toon-go mode (decode_toongo, parse_toongo): what toon-go
 // (github.com/toon-format/toon-go v0.0.0-20251202084852-7ca0e27c4e8c, the version PULSE and

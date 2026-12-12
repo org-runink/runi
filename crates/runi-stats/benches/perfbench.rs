@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Runink
+// SPDX-FileCopyrightText: 2026 Daniel Paes
 // SPDX-License-Identifier: Apache-2.0
 
 // ports perfbench_sprk_test.go: BenchmarkSpearman200kSPRK, BenchmarkPearson200kSPRK
