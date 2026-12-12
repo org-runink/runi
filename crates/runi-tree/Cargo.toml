@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "runi-tree"
+version = "0.1.0"
+description = "Subtree sums, maxima and top-k over a hierarchy, kept current as single nodes change, std only."
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Runink"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://docs.runink.org/runi/user-guide/rust-crates/"
+documentation = "https://docs.rs/runi-tree"
+readme = "README.md"
+keywords = ["tree", "hierarchy", "aggregation", "top-k", "subtree"]
+categories = ["data-structures", "algorithms"]
+
+[dependencies]
