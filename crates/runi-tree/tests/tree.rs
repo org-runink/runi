@@ -19,7 +19,10 @@ fn chain(n: usize) -> Tree<String> {
 fn add_rejects_a_duplicate_and_an_unknown_parent() {
     let mut t: Tree<String> = Tree::new();
     t.add_root("a".into()).unwrap();
-    assert_eq!(t.add_root("a".into()).unwrap_err().kind(), ErrorKind::Exists);
+    assert_eq!(
+        t.add_root("a".into()).unwrap_err().kind(),
+        ErrorKind::Exists
+    );
     assert_eq!(
         t.add("b".into(), "nope".into()).unwrap_err().kind(),
         ErrorKind::Unknown
@@ -110,10 +113,7 @@ fn move_refuses_a_cycle_and_changes_nothing() {
     for (id, p) in [("a", "r"), ("b", "a"), ("c", "b")] {
         t.add(id.into(), p.into()).unwrap();
     }
-    assert_eq!(
-        t.move_to("a", "c").unwrap_err().kind(),
-        ErrorKind::Cycle
-    );
+    assert_eq!(t.move_to("a", "c").unwrap_err().kind(), ErrorKind::Cycle);
     assert_eq!(t.move_to("a", "a"), Ok(()), "to itself = make a root");
     assert_eq!(t.parent("a").unwrap(), "a");
     assert_eq!(t.depth("c"), Some(2));
@@ -138,17 +138,11 @@ fn remove_wants_a_leaf_but_remove_subtree_does_not() {
     }
     t.set("x", 2.0).unwrap();
     t.set("y", 3.0).unwrap();
-    assert_eq!(
-        t.remove("a").unwrap_err().kind(),
-        ErrorKind::HasChildren
-    );
+    assert_eq!(t.remove("a").unwrap_err().kind(), ErrorKind::HasChildren);
     assert_eq!(t.remove_subtree("a").unwrap(), 3);
     assert_eq!(t.sum("r"), 0.0);
     assert_eq!(t.len(), 1);
-    assert_eq!(
-        t.remove("ghost").unwrap_err().kind(),
-        ErrorKind::Unknown
-    );
+    assert_eq!(t.remove("ghost").unwrap_err().kind(), ErrorKind::Unknown);
 }
 
 #[test]
@@ -209,10 +203,7 @@ fn set_refuses_what_would_poison_every_sum_above_it() {
         );
     }
     assert_eq!(t.sum("r"), 1.0, "a refused set must change nothing");
-    assert_eq!(
-        t.set("ghost", 1.0).unwrap_err().kind(),
-        ErrorKind::Unknown
-    );
+    assert_eq!(t.set("ghost", 1.0).unwrap_err().kind(), ErrorKind::Unknown);
 }
 
 #[test]
@@ -237,14 +228,18 @@ fn compensated_sums_beat_a_naive_running_total() {
     }
     let got = t.sum("r");
     let want = 1e16 + 2000.0;
-    assert_eq!(got, want, "compensated sum lost the small terms: {got} vs {want}");
+    assert_eq!(
+        got, want,
+        "compensated sum lost the small terms: {got} vs {want}"
+    );
 }
 
 #[test]
 fn rebuild_agrees_with_the_incremental_sums() {
     let mut t = chain(200);
     for i in 0..200 {
-        t.set(format!("n{i:04}").as_str(), (i as f64) * 0.1).unwrap();
+        t.set(format!("n{i:04}").as_str(), (i as f64) * 0.1)
+            .unwrap();
     }
     let before = t.sum("r");
     t.rebuild();

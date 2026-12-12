@@ -18,7 +18,11 @@ pub struct Error {
 
 impl Error {
     pub(crate) fn new(message: impl Into<String>, line: usize, column: usize) -> Self {
-        Error { message: message.into(), line, column }
+        Error {
+            message: message.into(),
+            line,
+            column,
+        }
     }
     /// What was wrong, without the position.
     pub fn message(&self) -> &str {
@@ -36,7 +40,11 @@ impl Error {
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "toml: {} (line {}:{})", self.message, self.line, self.column)
+        write!(
+            f,
+            "toml: {} (line {}:{})",
+            self.message, self.line, self.column
+        )
     }
 }
 

@@ -62,7 +62,11 @@ pub struct Changes<K> {
 
 impl<K> Default for Changes<K> {
     fn default() -> Self {
-        Changes { added: Vec::new(), removed: Vec::new(), moved: Vec::new() }
+        Changes {
+            added: Vec::new(),
+            removed: Vec::new(),
+            moved: Vec::new(),
+        }
     }
 }
 

@@ -55,7 +55,10 @@ fn tables_nest_and_dotted_keys_reach_them() {
         "#,
     )
     .unwrap();
-    assert_eq!(d.get_path("server.http.port").unwrap().as_integer(), Some(8080));
+    assert_eq!(
+        d.get_path("server.http.port").unwrap().as_integer(),
+        Some(8080)
+    );
     assert_eq!(d.get_path("server.tls.on").unwrap().as_bool(), Some(true));
     assert!(d.get_path("server.nope").is_none());
 }
@@ -73,8 +76,14 @@ fn arrays_of_tables_become_arrays_of_tables() {
     .unwrap();
     let m = d.get("model").unwrap().as_array().unwrap();
     assert_eq!(m.len(), 2);
-    assert_eq!(m[0].as_table().unwrap().get("name").unwrap().as_str(), Some("a"));
-    assert_eq!(m[1].as_table().unwrap().get("name").unwrap().as_str(), Some("b"));
+    assert_eq!(
+        m[0].as_table().unwrap().get("name").unwrap().as_str(),
+        Some("a")
+    );
+    assert_eq!(
+        m[1].as_table().unwrap().get("name").unwrap().as_str(),
+        Some("b")
+    );
 }
 
 #[test]
@@ -87,10 +96,7 @@ fn a_key_defined_twice_is_refused_and_points_at_the_first() {
         "the message should say what went wrong: {}",
         e.message()
     );
-    assert!(
-        e.to_string().contains("line 2"),
-        "and where: {e}"
-    );
+    assert!(e.to_string().contains("line 2"), "and where: {e}");
 }
 
 #[test]
@@ -122,7 +128,10 @@ fn strings_in_every_form() {
     )
     .unwrap();
     assert_eq!(d.get("basic").unwrap().as_str(), Some("a\tbé"));
-    assert_eq!(d.get("literal").unwrap().as_str(), Some(r"c:\path\no\escape"));
+    assert_eq!(
+        d.get("literal").unwrap().as_str(),
+        Some(r"c:\path\no\escape")
+    );
     assert_eq!(d.get("multi").unwrap().as_str(), Some("line one\nline two"));
     assert_eq!(d.get("multil").unwrap().as_str(), Some("raw\n"));
 }
@@ -136,7 +145,11 @@ fn a_line_ending_backslash_eats_the_whitespace_after_it() {
 #[test]
 fn a_multi_line_string_may_hold_up_to_two_quotes() {
     assert_eq!(
-        parse("s = \"\"\"a\"\"\"\"\"").unwrap().get("s").unwrap().as_str(),
+        parse("s = \"\"\"a\"\"\"\"\"")
+            .unwrap()
+            .get("s")
+            .unwrap()
+            .as_str(),
         Some("a\"\"")
     );
     assert!(
@@ -175,12 +188,21 @@ fn numbers_in_every_base_and_their_limits() {
 #[test]
 fn a_number_that_does_not_fit_is_an_error_not_a_wrap() {
     assert!(parse("n = 9223372036854775808").is_err());
-    assert!(parse("f = 1e400").is_err(), "an overflow must not become infinity");
+    assert!(
+        parse("f = 1e400").is_err(),
+        "an overflow must not become infinity"
+    );
     assert!(parse("n = 0x10000000000000000").is_err());
-    assert!(parse("n = +0xff").is_err(), "a hex integer cannot carry a sign");
+    assert!(
+        parse("n = +0xff").is_err(),
+        "a hex integer cannot carry a sign"
+    );
     assert!(parse("n = 01").is_err(), "no leading zeros");
     assert!(parse("n = 1__0").is_err(), "one underscore at a time");
-    assert!(parse("n = 1.").is_err(), "digits on both sides of the point");
+    assert!(
+        parse("n = 1.").is_err(),
+        "digits on both sides of the point"
+    );
 }
 
 #[test]
@@ -228,7 +250,10 @@ fn impossible_dates_and_times_are_refused() {
     assert!(parse("d = 2026-02-30").is_err(), "February has no 30th");
     assert!(parse("d = 2026-13-01").is_err(), "there is no month 13");
     assert!(parse("t = 25:00:00").is_err());
-    assert!(parse("t = 07:32:60").is_err(), "a leap second is refused, not rolled over");
+    assert!(
+        parse("t = 07:32:60").is_err(),
+        "a leap second is refused, not rolled over"
+    );
     assert!(parse("t = 07:32").is_err(), "v1.0.0 requires seconds");
     assert!(parse("d = 2024-02-29").is_ok(), "2024 is a leap year");
     assert!(parse("d = 2026-02-29").is_err(), "2026 is not");
@@ -243,7 +268,11 @@ fn v1_1_additions_are_not_accepted() {
 #[test]
 fn errors_carry_the_line_and_the_column() {
     assert_eq!(err_at("a = 1\nb = \n"), (2, 5));
-    assert_eq!(err_at("[a\n"), (1, 3), "the header is unclosed where the ] should be");
+    assert_eq!(
+        err_at("[a\n"),
+        (1, 3),
+        "the header is unclosed where the ] should be"
+    );
     let e = parse("a = 1\nb = @").unwrap_err();
     assert_eq!((e.line(), e.column()), (2, 5));
     assert!(e.to_string().starts_with("toml: "), "{e}");

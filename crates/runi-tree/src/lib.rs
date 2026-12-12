@@ -105,7 +105,11 @@ pub struct Tree<K> {
 
 impl<K: Ord + Hash + Eq + Clone> Default for Tree<K> {
     fn default() -> Self {
-        Tree { index: HashMap::new(), nodes: Vec::new(), free: Vec::new() }
+        Tree {
+            index: HashMap::new(),
+            nodes: Vec::new(),
+            free: Vec::new(),
+        }
     }
 }
 
@@ -308,7 +312,11 @@ impl<K: Ord + Hash + Eq + Clone + core::fmt::Debug> Tree<K> {
     {
         let i = *self.index.get(id)?;
         let p = self.nodes[i].parent;
-        Some(if p < 0 { self.nodes[i].id.clone() } else { self.nodes[p as usize].id.clone() })
+        Some(if p < 0 {
+            self.nodes[i].id.clone()
+        } else {
+            self.nodes[p as usize].id.clone()
+        })
     }
 
     /// How many edges lie between `id` and its root; 0 for a root. `None`
@@ -334,8 +342,14 @@ impl<K: Ord + Hash + Eq + Clone + core::fmt::Debug> Tree<K> {
         K: Borrow<Q>,
         Q: Ord + Hash + Eq + ?Sized,
     {
-        let Some(&i) = self.index.get(id) else { return Vec::new() };
-        self.nodes[i].kids.iter().map(|&k| self.nodes[k].id.clone()).collect()
+        let Some(&i) = self.index.get(id) else {
+            return Vec::new();
+        };
+        self.nodes[i]
+            .kids
+            .iter()
+            .map(|&k| self.nodes[k].id.clone())
+            .collect()
     }
 
     /// The path from `id`'s root down to `id`, `id` last. Empty when `id` is
@@ -345,7 +359,9 @@ impl<K: Ord + Hash + Eq + Clone + core::fmt::Debug> Tree<K> {
         K: Borrow<Q>,
         Q: Ord + Hash + Eq + ?Sized,
     {
-        let Some(&i) = self.index.get(id) else { return Vec::new() };
+        let Some(&i) = self.index.get(id) else {
+            return Vec::new();
+        };
         let mut up = Vec::new();
         let mut u = i;
         loop {

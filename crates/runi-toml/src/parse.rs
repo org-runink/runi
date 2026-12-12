@@ -64,7 +64,12 @@ const INDEX_AT: usize = 12;
 
 impl RawTable {
     fn new(pos: usize, kind: TKind) -> Self {
-        RawTable { pos, kind, entries: Vec::new(), index: None }
+        RawTable {
+            pos,
+            kind,
+            entries: Vec::new(),
+            index: None,
+        }
     }
     fn lookup(&self, k: &str) -> Option<usize> {
         match &self.index {
@@ -73,7 +78,11 @@ impl RawTable {
         }
     }
     fn add(&mut self, key: String, pos: usize, raw: Raw) {
-        self.entries.push(Entry { key: key.clone(), pos, raw });
+        self.entries.push(Entry {
+            key: key.clone(),
+            pos,
+            raw,
+        });
         let n = self.entries.len();
         if n == INDEX_AT {
             let mut m = HashMap::with_capacity(2 * INDEX_AT);
@@ -211,7 +220,10 @@ impl<'a> Parser<'a> {
                 break;
             }
             if is_control(c) {
-                return self.err(self.i, format!("a comment cannot hold the control character {c:#04x}"));
+                return self.err(
+                    self.i,
+                    format!("a comment cannot hold the control character {c:#04x}"),
+                );
             }
             self.i += 1;
         }
@@ -406,7 +418,9 @@ impl<'a> Parser<'a> {
                 }
                 Some(idx) => {
                     let next = match &self.arena[t].entries[idx].raw {
-                        Raw::Tables(v) => Some(*v.last().expect("an array of tables is never empty")),
+                        Raw::Tables(v) => {
+                            Some(*v.last().expect("an array of tables is never empty"))
+                        }
                         Raw::Table(ti) if self.arena[*ti].kind != TKind::Inline => Some(*ti),
                         _ => None,
                     };
@@ -436,18 +450,20 @@ impl<'a> Parser<'a> {
                 None => {
                     self.arena[t].add(k, offs[last], Raw::Tables(vec![nt]));
                 }
-                Some(idx) => match &mut self.arena[t].entries[idx].raw {
-                    Raw::Tables(v) => v.push(nt),
-                    other => {
-                        let shape = other.shape();
-                        let w = self.where_at(self.arena[t].entries[idx].pos);
-                        let full = fmt_key(&parts);
-                        return self.err(
+                Some(idx) => {
+                    match &mut self.arena[t].entries[idx].raw {
+                        Raw::Tables(v) => v.push(nt),
+                        other => {
+                            let shape = other.shape();
+                            let w = self.where_at(self.arena[t].entries[idx].pos);
+                            let full = fmt_key(&parts);
+                            return self.err(
                             offs[last],
                             format!("cannot append to {full} with [[ ]]: it is already {shape} at {w}"),
                         );
+                        }
                     }
-                },
+                }
             }
             let _ = start;
             self.cur = nt;
@@ -568,7 +584,10 @@ impl<'a> Parser<'a> {
                     _ => (16, |c: u8| c.is_ascii_hexdigit(), "hexadecimal", "a "),
                 };
                 if signed {
-                    return self.err(off, bad(&format!("{article}{name} integer cannot have a sign")));
+                    return self.err(
+                        off,
+                        bad(&format!("{article}{name} integer cannot have a sign")),
+                    );
                 }
                 if !digit_run(&s[2..], ok) {
                     return self.err(off, bad(&format!("invalid {name} digits")));
@@ -619,10 +638,14 @@ impl<'a> Parser<'a> {
             // of an f64 comes back as an infinity or a zero rather than an
             // error. TOML has its own spelling for infinity, so reaching one
             // here means the document asked for a number too large to hold.
-            Ok(f) if f.is_infinite() => {
-                self.err(off, bad("it is out of range for a 64-bit float"))
-            }
-            Ok(f) if f == 0.0 && whole.bytes().chain(frac.bytes()).any(|c| (b'1'..=b'9').contains(&c)) => {
+            Ok(f) if f.is_infinite() => self.err(off, bad("it is out of range for a 64-bit float")),
+            Ok(f)
+                if f == 0.0
+                    && whole
+                        .bytes()
+                        .chain(frac.bytes())
+                        .any(|c| (b'1'..=b'9').contains(&c)) =>
+            {
                 self.err(off, bad("it is out of range for a 64-bit float"))
             }
             Ok(f) => Ok(Value::Float(f)),
@@ -631,13 +654,16 @@ impl<'a> Parser<'a> {
     }
 
     fn date_time(&mut self, tok: &str, off: usize) -> Result<Value> {
-        const FORM: &str =
-            "expected a form like 1979-05-27T07:32:00Z, 1979-05-27 or 07:32:00";
+        const FORM: &str = "expected a form like 1979-05-27T07:32:00Z, 1979-05-27 or 07:32:00";
         let bad = |why: &str| -> String { format!("{tok:?} is not a valid date or time: {why}") };
         let b = tok.as_bytes();
         if b.len() > 2 && b[2] == b':' {
             let (t, rest, why) = parse_clock(tok);
-            let why = if why.is_empty() && !rest.is_empty() { FORM.to_string() } else { why };
+            let why = if why.is_empty() && !rest.is_empty() {
+                FORM.to_string()
+            } else {
+                why
+            };
             if !why.is_empty() {
                 return self.err(off, bad(&why));
             }
@@ -682,7 +708,11 @@ impl<'a> Parser<'a> {
         } else {
             return self.err(off, bad("the offset must be Z, +HH:MM or -HH:MM"));
         };
-        Ok(Value::OffsetDateTime(OffsetDateTime { date: d, time: t, offset_minutes }))
+        Ok(Value::OffsetDateTime(OffsetDateTime {
+            date: d,
+            time: t,
+            offset_minutes,
+        }))
     }
 
     // ---- strings ---------------------------------------------------------
@@ -868,9 +898,7 @@ impl<'a> Parser<'a> {
                     // A backslash at the end of a line eats the whitespace
                     // that follows, through to the next content.
                     let mut j = self.i + 1;
-                    while j < self.data.len()
-                        && (self.data[j] == b' ' || self.data[j] == b'\t')
-                    {
+                    while j < self.data.len() && (self.data[j] == b' ' || self.data[j] == b'\t') {
                         j += 1;
                     }
                     if j < self.data.len() && (self.data[j] == b'\n' || self.data[j] == b'\r') {
@@ -963,7 +991,10 @@ impl<'a> Parser<'a> {
             loop {
                 self.skip_ws();
                 if self.eof() {
-                    return self.err(start, "the array is not closed before the end of the document");
+                    return self.err(
+                        start,
+                        "the array is not closed before the end of the document",
+                    );
                 }
                 match self.data[self.i] {
                     b'\n' => self.i += 1,
@@ -983,7 +1014,10 @@ impl<'a> Parser<'a> {
             loop {
                 self.skip_ws();
                 if self.eof() {
-                    return self.err(start, "the array is not closed before the end of the document");
+                    return self.err(
+                        start,
+                        "the array is not closed before the end of the document",
+                    );
                 }
                 match self.data[self.i] {
                     b'\n' => self.i += 1,
@@ -1002,7 +1036,10 @@ impl<'a> Parser<'a> {
                 }
                 _ => {
                     let d = self.describe(self.i);
-                    return self.err(self.i, format!("expected ',' or ']' in the array, found {d}"));
+                    return self.err(
+                        self.i,
+                        format!("expected ',' or ']' in the array, found {d}"),
+                    );
                 }
             }
         }
@@ -1188,12 +1225,16 @@ fn parse_date(s: &str) -> (Date, String) {
     }
     let y = y as i32;
     if d < 1 || d > days_in(y, m as u8) as u32 {
-        return (
-            Date::default(),
-            format!("{y:04}-{m:02} has no day {d:02}"),
-        );
+        return (Date::default(), format!("{y:04}-{m:02} has no day {d:02}"));
     }
-    (Date { year: y, month: m as u8, day: d as u8 }, String::new())
+    (
+        Date {
+            year: y,
+            month: m as u8,
+            day: d as u8,
+        },
+        String::new(),
+    )
 }
 
 /// Returns the time, whatever follows it, and why it failed.
@@ -1210,7 +1251,12 @@ fn parse_clock(s: &str) -> (Time, String, String) {
     if h > 23 || m > 59 || sec > 59 {
         return bad("the hour must be 00 to 23, and minutes and seconds 00 to 59");
     }
-    let mut t = Time { hour: h as u8, minute: m as u8, second: sec as u8, nanosecond: 0 };
+    let mut t = Time {
+        hour: h as u8,
+        minute: m as u8,
+        second: sec as u8,
+        nanosecond: 0,
+    };
     let mut rest = &s[8..];
     if rest.starts_with('.') {
         let rb = rest.as_bytes();

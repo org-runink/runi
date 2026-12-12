@@ -109,7 +109,10 @@ impl<K: Ord + Hash + Eq + Clone + fmt::Debug> Tree<K> {
                 Metric::ByOwn => n.own,
                 Metric::BySum => n.sum + n.comp,
             };
-            let e = Entry { id: n.id.clone(), value };
+            let e = Entry {
+                id: n.id.clone(),
+                value,
+            };
             let len = dst.len() - base;
             if len < k {
                 dst.push(e);
