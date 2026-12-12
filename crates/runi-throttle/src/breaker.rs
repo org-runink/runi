@@ -204,6 +204,11 @@ impl Breaker {
         self.failures
     }
 
+    /// Sets the failure count the shared form kept outside the lock.
+    pub(crate) fn set_failures(&mut self, n: i64) {
+        self.failures = n;
+    }
+
     /// The number of changes of state.
     pub fn transitions(&self) -> i64 {
         self.transitions

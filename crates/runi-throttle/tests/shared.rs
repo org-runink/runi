@@ -183,3 +183,72 @@ fn shared_types_are_send_and_sync() {
     check::<Cooldown<String>>();
     check::<Backoff<Pcg>>();
 }
+
+/// The lock-free closed and open paths against the plain breaker: streams
+/// that are mostly failures (so counts climb and thresholds are crossed),
+/// mostly successes, and mixed, each over long open periods, with the clock
+/// stepping back now and then.
+#[test]
+fn shared_breaker_lock_free_paths_match_breaker_on_one_thread() {
+    let mut m = Mix(21);
+    for trial in 0..600 {
+        let th = 1 + m.int_n(6);
+        let open = m.int_n(40) * 250 * Duration::MILLISECOND;
+        let probes = 1 + m.int_n(3);
+        let fail_in = [1, 3, 5, 9][trial % 4]; // 1 in `fail_in` calls fails
+        let mut b = Breaker::new(th, open, probes).expect("breaker");
+        let s = SharedBreaker::new(th, open, probes).expect("shared");
+        let mut at = t0();
+        for i in 0..400 {
+            let step = m.int_n(9) - 1; // mostly forward, sometimes back
+            at = at.add(step * 250 * Duration::MILLISECOND);
+            let ok = m.int_n(fail_in) != 0;
+            match m.int_n(5) {
+                0 | 1 => assert_eq!(s.allow(at), b.allow(at), "trial {trial} call {i}"),
+                2 | 3 => {
+                    s.record(ok, at);
+                    b.record(ok, at);
+                }
+                _ => assert_eq!(s.state(at), b.state(at), "trial {trial} call {i}"),
+            }
+            assert_eq!(
+                (s.transitions(), s.since(), s.failures(), s.open_until()),
+                (b.transitions(), b.since(), b.failures(), b.open_until()),
+                "trial {trial} call {i}"
+            );
+            assert_eq!(s.late(), b.late(), "trial {trial} call {i}");
+            if i == 250 && trial % 7 == 0 {
+                s.reset();
+                b.reset();
+            }
+        }
+    }
+}
+
+/// Many threads recording at one instant: with threshold n, exactly the
+/// failures counted in a row open it, and a closed breaker admits everyone.
+#[test]
+fn shared_breaker_counts_failures_exactly_across_threads() {
+    let threads = 8;
+    let per = 1000;
+    // Never reaches the threshold: every thread fails 2 in a row then succeeds
+    // is not decidable across threads, so use only failures below it.
+    let s = SharedBreaker::new(threads * per + 1, Duration::HOUR, 1).expect("breaker");
+    std::thread::scope(|sc| {
+        for _ in 0..threads {
+            sc.spawn(|| {
+                for _ in 0..per {
+                    assert!(s.allow(t0()));
+                    s.record(false, t0());
+                }
+            });
+        }
+    });
+    assert_eq!(s.failures(), threads * per);
+    assert_eq!(s.state(t0()), State::Closed);
+    s.record(false, t0()); // the one that reaches the threshold
+    assert_eq!(s.state(t0()), State::Open);
+    assert_eq!(s.transitions(), 1);
+    assert!(!s.allow(t0()));
+    assert!(s.allow(t0().add(Duration::HOUR))); // half-open probe
+}

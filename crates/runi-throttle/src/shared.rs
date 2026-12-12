@@ -10,8 +10,9 @@
 //! - [`SharedBucket`] is lock-free: GCRA's theoretical arrival time is one
 //!   atomic word moved by compare-and-swap, and the latest time seen another
 //!   moved by `fetch_max`.
-//! - [`SharedBreaker`] answers the closed state without a lock (the common
-//!   case: a healthy dependency) and takes a lock only for the transitions.
+//! - [`SharedBreaker`] answers the closed state (failure count included) and
+//!   the open period without a lock, and takes a lock only for the
+//!   transitions and the half-open probes.
 //! - [`SharedQuota`] is a lock per quota; [`SharedCooldown`] shards its keys
 //!   over independent locks, with the key cap kept as one atomic count.
 //!
@@ -24,7 +25,7 @@
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
-use std::sync::atomic::{AtomicI64, AtomicU8, Ordering::*};
+use std::sync::atomic::{AtomicI64, Ordering::*};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use crate::{Breaker, Bucket, Cooldown, Duration, Invalid, Quota, State, Time};
@@ -211,17 +212,27 @@ impl SharedBucket {
     }
 }
 
-const CLOSED_CLEAN: u8 = 0; // closed with no failures counted
-const OTHER: u8 = 1;
+const NOT_CLOSED: i64 = -1; // `fast`: every call takes the lock
+const NOT_OPEN: i64 = i64::MIN; // `open_until`: no lock-free refusals
 
-/// A [`Breaker`] many threads can ask at once. While the breaker is closed
-/// with no failures counted — a healthy dependency — `allow` and a
-/// successful `record` take no lock; every other call takes the breaker's
-/// lock.
+/// A [`Breaker`] many threads can ask at once. While the breaker is closed —
+/// a healthy or a mostly healthy dependency — `allow`, `state` and `record`
+/// take no lock: the consecutive-failure count is one atomic word moved by
+/// compare-and-swap, and only the failure that reaches the threshold takes
+/// the lock. While it is open, calls before the end of the open period are
+/// refused without a lock too. Every other call (half-open, the end of an
+/// open period, the transitions) takes the breaker's lock.
 #[derive(Debug)]
 pub struct SharedBreaker {
     inner: Mutex<Breaker>,
-    mode: AtomicU8,
+    threshold: i64,
+    open_for: i64,
+    /// Zero or more: closed with this many consecutive failures, kept here and not in
+    /// `inner`; `NOT_CLOSED`: the lock holder owns the state.
+    fast: AtomicI64,
+    /// While open, the first instant (ns) at which the period has passed;
+    /// `NOT_OPEN` otherwise, and when that instant is out of range.
+    open_until: AtomicI64,
     c: SharedSteps,
 }
 
@@ -230,25 +241,56 @@ impl SharedBreaker {
     pub fn new(threshold: i64, open_for: Duration, probes: i64) -> Result<SharedBreaker, Invalid> {
         Ok(SharedBreaker {
             inner: Mutex::new(Breaker::new(threshold, open_for, probes)?),
-            mode: AtomicU8::new(CLOSED_CLEAN),
+            threshold,
+            open_for: open_for.as_nanos(),
+            fast: AtomicI64::new(0),
+            open_until: AtomicI64::new(NOT_OPEN),
             c: SharedSteps::new(),
         })
     }
 
+    /// Runs `f` on the breaker under its lock. A closed breaker's failure
+    /// count lives outside the lock, so it is taken in first (making every
+    /// lock-free caller retry through the lock) and handed back after.
     fn locked<R>(&self, now: i64, f: impl FnOnce(&mut Breaker, Time) -> R) -> R {
         let mut b = lock(&self.inner);
+        let v = self.fast.swap(NOT_CLOSED, AcqRel);
+        if v >= 0 {
+            b.set_failures(v);
+        }
         let r = f(&mut b, Time::from_unix_nanos(i128::from(now)));
-        let clean = b.state == State::Closed && b.failures() == 0;
-        self.mode
-            .store(if clean { CLOSED_CLEAN } else { OTHER }, Release);
+        self.publish(&b);
         r
+    }
+
+    /// Makes the lock-free paths see the state the lock holder ended on.
+    fn publish(&self, b: &Breaker) {
+        let until = if b.state == State::Open {
+            let end = b.since().unix_nanos() + i128::from(self.open_for);
+            i64::try_from(end).unwrap_or(NOT_OPEN)
+        } else {
+            NOT_OPEN
+        };
+        self.open_until.store(until, Release);
+        // Last: a closed breaker is open for lock-free business again.
+        self.fast.store(
+            if b.state == State::Closed {
+                b.failures()
+            } else {
+                NOT_CLOSED
+            },
+            Release,
+        );
     }
 
     /// As [`Breaker::allow`].
     pub fn allow(&self, at: Time) -> bool {
         let now = self.c.step(nanos(at));
-        if self.mode.load(Acquire) == CLOSED_CLEAN {
+        if self.fast.load(Acquire) >= 0 {
             return true;
+        }
+        if now < self.open_until.load(Acquire) {
+            return false;
         }
         self.locked(now, |b, t| b.allow(t))
     }
@@ -256,8 +298,25 @@ impl SharedBreaker {
     /// As [`Breaker::record`].
     pub fn record(&self, ok: bool, at: Time) {
         let now = self.c.step(nanos(at));
-        if ok && self.mode.load(Acquire) == CLOSED_CLEAN {
-            return;
+        let mut v = self.fast.load(Acquire);
+        while v >= 0 {
+            let next = if ok {
+                if v == 0 {
+                    return;
+                }
+                0
+            } else if v + 1 < self.threshold {
+                v + 1
+            } else {
+                break; // this failure opens the breaker: the lock decides
+            };
+            match self.fast.compare_exchange_weak(v, next, AcqRel, Acquire) {
+                Ok(_) => return,
+                Err(cur) => v = cur,
+            }
+        }
+        if v < 0 && now < self.open_until.load(Acquire) {
+            return; // open: a result is ignored
         }
         self.locked(now, |b, t| b.record(ok, t));
     }
@@ -265,8 +324,11 @@ impl SharedBreaker {
     /// As [`Breaker::state`].
     pub fn state(&self, at: Time) -> State {
         let now = self.c.step(nanos(at));
-        if self.mode.load(Acquire) == CLOSED_CLEAN {
+        if self.fast.load(Acquire) >= 0 {
             return State::Closed;
+        }
+        if now < self.open_until.load(Acquire) {
+            return State::Open;
         }
         self.locked(now, |b, t| b.state(t))
     }
@@ -288,6 +350,10 @@ impl SharedBreaker {
 
     /// As [`Breaker::failures`].
     pub fn failures(&self) -> i64 {
+        let v = self.fast.load(Acquire);
+        if v >= 0 {
+            return v;
+        }
         lock(&self.inner).failures()
     }
 
@@ -299,9 +365,10 @@ impl SharedBreaker {
     /// As [`Breaker::reset`].
     pub fn reset(&self) {
         let mut b = lock(&self.inner);
+        self.fast.store(NOT_CLOSED, Release);
         b.reset();
         self.c.reset();
-        self.mode.store(CLOSED_CLEAN, Release);
+        self.publish(&b);
     }
 }
 
