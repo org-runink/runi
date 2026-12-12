@@ -53,7 +53,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        go: ['1.24', '1.25', '1.26']
+        # barn/otel is not a required check. One version on a pull request, all three on pushes
+        # to main, tags and the weekly cron. The test matrix above is REQUIRED at all three
+        # versions, so it is left alone: dropping one would leave a required context that never
+        # reports and a pull request that can never merge.
+        go: ${{ (github.event_name == 'pull_request') && fromJSON('["1.24"]') || fromJSON('["1.24","1.25","1.26"]') }}
     env:
       GOTOOLCHAIN: local
     steps:
