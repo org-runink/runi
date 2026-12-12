@@ -1,0 +1,56 @@
+# cpu: AMD RYZEN AI MAX+ 395 w/ Radeon 8060S
+# logical cpus: 32
+# ram_gib: 62.4
+# tmp dir: /tmp on /tmp (tmpfs)
+# kernel: 7.2.7-zen1-2-runink
+run	backend	op	n	ops_per_s	p50_us	p95_us	p99_us	max_us
+1	mem	put_100_rows_per_commit	200	22527	37.5	93.0	143.4	351.6
+1	mem	put_1_row_per_commit	300	38483	17.7	93.5	147.8	243.8
+1	mem	get_point_100_files	20000	48706	20.5	20.7	20.8	65.5
+1	mem	scan_10k_rows	200	572	1649.7	2426.3	2691.8	3315.2
+1	mem	get_point_32_threads	64000	631973	40.3	46.3	58.6	6435.5
+1	file	put_100_rows_per_commit	20	16562	49.9	95.5	154.0	154.0
+1	file	put_1_row_per_commit	30	38902	21.5	56.3	63.4	63.4
+1	file	get_point_100_files	2000	29572	33.5	34.3	39.0	257.9
+1	file	scan_10k_rows	20	463	1918.0	3221.3	3250.0	3250.0
+1	file	get_point_32_threads	6400	35203	842.5	917.2	3679.4	6501.0
+2	mem	put_100_rows_per_commit	200	18259	44.5	149.2	165.4	302.2
+2	mem	put_1_row_per_commit	300	34890	22.9	87.0	154.7	184.6
+2	mem	get_point_100_files	20000	47831	20.9	21.1	21.3	42.8
+2	mem	scan_10k_rows	200	571	1646.4	2368.8	2750.8	3338.7
+2	mem	get_point_32_threads	64000	412138	40.3	44.6	99.6	6419.2
+2	file	put_100_rows_per_commit	20	11149	77.4	138.1	199.4	199.4
+2	file	put_1_row_per_commit	30	27914	29.8	81.7	93.5	93.5
+2	file	get_point_100_files	2000	28951	33.9	34.7	48.8	160.9
+2	file	scan_10k_rows	20	469	1962.1	2662.4	3180.8	3180.8
+2	file	get_point_32_threads	6400	36064	831.3	921.0	3686.5	6542.9
+3	mem	put_100_rows_per_commit	200	20146	44.5	99.8	138.7	153.1
+3	mem	put_1_row_per_commit	300	34704	22.8	87.4	154.9	171.6
+3	mem	get_point_100_files	20000	47738	20.8	21.1	23.5	103.1
+3	mem	scan_10k_rows	200	559	1688.0	2532.2	3010.9	4229.4
+3	mem	get_point_32_threads	64000	399901	40.3	43.0	98.2	6793.5
+3	file	put_100_rows_per_commit	20	16388	51.3	98.5	153.1	153.1
+3	file	put_1_row_per_commit	30	39580	21.4	56.7	62.1	62.1
+3	file	get_point_100_files	2000	29100	33.9	34.9	40.3	234.9
+3	file	scan_10k_rows	20	525	1674.5	2452.6	2987.5	2987.5
+3	file	get_point_32_threads	6400	33973	906.6	983.7	2169.3	6791.9
+4	mem	put_100_rows_per_commit	200	20198	44.9	99.2	140.6	148.9
+4	mem	put_1_row_per_commit	300	34847	22.6	90.2	152.4	172.4
+4	mem	get_point_100_files	20000	48309	20.6	20.8	21.2	102.9
+4	mem	scan_10k_rows	200	527	1757.0	2657.5	3409.3	4419.6
+4	mem	get_point_32_threads	64000	396526	39.4	56.1	112.4	5240.0
+4	file	put_100_rows_per_commit	20	16726	49.4	95.2	141.3	141.3
+4	file	put_1_row_per_commit	30	38718	21.3	51.9	63.9	63.9
+4	file	get_point_100_files	2000	29051	34.2	34.9	40.1	207.3
+4	file	scan_10k_rows	20	497	1888.6	2790.7	2896.4	2896.4
+4	file	get_point_32_threads	6400	34165	911.4	986.4	2852.4	7117.9
+5	mem	put_100_rows_per_commit	200	20267	44.5	98.2	143.1	151.0
+5	mem	put_1_row_per_commit	300	34567	22.9	85.6	152.7	174.8
+5	mem	get_point_100_files	20000	48198	20.6	20.9	21.1	101.5
+5	mem	scan_10k_rows	200	546	1738.8	2377.5	3219.6	3361.6
+5	mem	get_point_32_threads	64000	341862	38.2	54.7	188.9	4940.3
+5	file	put_100_rows_per_commit	20	16616	50.9	100.3	142.2	142.2
+5	file	put_1_row_per_commit	30	39233	21.8	56.2	56.7	56.7
+5	file	get_point_100_files	2000	28795	34.0	35.0	42.9	152.4
+5	file	scan_10k_rows	20	437	1865.5	3573.4	4200.8	4200.8
+5	file	get_point_32_threads	6400	33190	931.1	1019.9	2108.4	7297.7
