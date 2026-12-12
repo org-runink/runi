@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Runink
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "runi-toml"
+version = "0.1.0"
+description = "A strict TOML v1.0.0 reader: the document as values, with the line and column of every problem, std only."
+edition = "2024"
+rust-version = "1.88"
+license = "Apache-2.0"
+authors = ["Runink"]
+repository = "https://github.com/org-runink/barn"
+homepage = "https://docs.runink.org/runi/user-guide/rust-crates/"
+documentation = "https://docs.rs/runi-toml"
+readme = "README.md"
+keywords = ["toml", "config", "parser", "configuration"]
+categories = ["parser-implementations", "config"]
+
+[dependencies]
