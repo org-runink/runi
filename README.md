@@ -105,7 +105,7 @@ program is the 19 blank imports and a print. Your own code adds to it.*
 | [`runi/bm25`](#runibm25--search-without-a-model) | Rank documents by the words they share | **100%** |
 | [`runi/salvage`](#runisalvage--json-out-of-a-models-reply) | Get JSON out of a language model's reply, without guessing | **100%** |
 | [`runi/avro`](#runiavro--apache-avro-without-the-dependency-tree) | Read and write Avro and Avro OCF files | **100%** |
-| [`runi/barn`](#runibarn--versioned-tables-on-any-object-store) | Append-only versioned tables with time travel, no database | **100%** |
+| [`runi/barn`](#runibarn--versioned-tables-on-any-object-store) | Append-only versioned tables with time travel, no database — the Go engine behind [Runink BARN](https://docs.runink.org/barn/) | **100%** |
 | [`runi/memo`](#runimemo--memoization-with-single-flight) | Don't compute the same thing twice | **100%** |
 | [`runi/lazy`](#runilazy--deferred-values-you-can-start-early) | Compute it before anyone asks | **100%** |
 | [`runi/budget`](#runibudget--one-deadline-shared-honestly) | Split one deadline between the steps of a request, and say which ran out | **100%** |
@@ -567,6 +567,14 @@ file and check it on read.
 ---
 
 ## `runi/barn` — versioned tables on any object store
+
+> **BARN is a product; this package is one implementation of it.** Runink BARN
+> is an open-source (Apache-2.0) application metastore engine: sealed, versioned
+> tables on an object store with a read-only SQL endpoint in front of them.
+> This Go package is the table engine on its own, with no server and no SQL —
+> useful directly, and the whole of what is documented below. For the product —
+> single-node install, the SQL endpoint, migration guides — see
+> **<https://docs.runink.org/barn/>**.
 
 An append-only, versioned key/value table that lives entirely on object storage.
 **No database process.** A table is a set of immutable Avro data files plus a
