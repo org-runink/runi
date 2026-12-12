@@ -5,6 +5,7 @@
 //! from [`GoRand`], Go's own PCG stream, on the Go tests' seeds; arguments Go's
 //! `testing/quick` draws from an unseeded source come from [`SplitMix`].
 
+mod changepoints_screen_test;
 mod classical_perf_xyz_test;
 mod classical_rolling_xyz_test;
 mod coverage_test;

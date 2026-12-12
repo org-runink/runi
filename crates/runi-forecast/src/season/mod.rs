@@ -308,6 +308,13 @@ impl Fourier {
 /// from the MAD of first differences of the RAW series; the gain is measured
 /// on the Hampel-cleaned one). Segments are at least 4 points.
 pub fn changepoints(x: &[f64], max_k: usize) -> Vec<usize> {
+    changepoints_with(x, max_k, true)
+}
+
+/// [`changepoints`] with the candidate screen switched on or off. Off is the
+/// plain scan that evaluates every split exactly (kept as the reference the
+/// tests compare against); on returns the identical answer.
+pub(crate) fn changepoints_with(x: &[f64], max_k: usize, screen: bool) -> Vec<usize> {
     let x = fill_alias(x);
     let n = x.len();
     if n < 2 * MIN_SEGMENT || max_k < 1 {
@@ -320,6 +327,11 @@ pub fn changepoints(x: &[f64], max_k: usize) -> Vec<usize> {
     if price < floor {
         price = floor;
     }
+    let screen = if screen {
+        Screen::new(&x).filter(|s| s.ok)
+    } else {
+        None
+    };
     let mut segs: Vec<(usize, usize)> = vec![(0, n - 1)];
     let mut cps = Vec::new();
     for _ in 0..max_k {
@@ -331,11 +343,21 @@ pub fn changepoints(x: &[f64], max_k: usize) -> Vec<usize> {
             let base = line_ssr(&x, lo, hi);
             let mut at = lo + MIN_SEGMENT;
             while at + MIN_SEGMENT - 1 <= hi {
-                let gain = base - line_ssr(&x, lo, at - 1) - line_ssr(&x, at, hi);
-                if gain > best_gain {
-                    best_gain = gain;
-                    best_at = Some(at);
-                    best_seg = si;
+                // A split can only beat the best so far when its closed-form gain is
+                // within the screen's error of it; everything else is skipped, so the
+                // exact evaluation below runs, in the same order, on every split that
+                // could have won.
+                let skip = screen.as_ref().is_some_and(|s| {
+                    let approx = base - s.ssr(lo, at - 1) - s.ssr(at, hi);
+                    approx <= best_gain - s.tol
+                });
+                if !skip {
+                    let gain = base - line_ssr(&x, lo, at - 1) - line_ssr(&x, at, hi);
+                    if gain > best_gain {
+                        best_gain = gain;
+                        best_at = Some(at);
+                        best_seg = si;
+                    }
                 }
                 at += 1;
             }
@@ -350,6 +372,57 @@ pub fn changepoints(x: &[f64], max_k: usize) -> Vec<usize> {
     }
     cps.sort_unstable();
     cps
+}
+
+/// Prefix sums of the mean-centred series, giving the squared error of the
+/// best line over any run in O(1). Rounding differs from [`line_ssr`], so it
+/// only screens: `tol` bounds the difference (with a wide safety margin), and
+/// a split is dropped only when it is further than `tol` below the best.
+struct Screen {
+    s1: Vec<f64>,
+    s2: Vec<f64>,
+    st: Vec<f64>,
+    tol: f64,
+    ok: bool,
+}
+
+impl Screen {
+    fn new(y: &[f64]) -> Option<Screen> {
+        let n = y.len();
+        let mean = y.iter().sum::<f64>() / n as f64;
+        let (mut s1, mut s2, mut st) = (vec![0.0; n + 1], vec![0.0; n + 1], vec![0.0; n + 1]);
+        for (i, &v) in y.iter().enumerate() {
+            let c = v - mean;
+            s1[i + 1] = s1[i] + c;
+            s2[i + 1] = s2[i] + c * c;
+            st[i + 1] = st[i] + i as f64 * c;
+        }
+        let total = s2[n];
+        // Prefix-sum differences carry an error of about n·eps·(sum of squares) and
+        // `st` carries n times that; 1e-9 of it per point is orders of magnitude above.
+        let tol = 1e-11 * (1.0 + total) * n as f64;
+        let ok = total.is_finite() && s1[n].is_finite() && st[n].is_finite() && tol.is_finite();
+        Some(Screen {
+            s1,
+            s2,
+            st,
+            tol,
+            ok,
+        })
+    }
+
+    /// Squared error of the best line through `y[lo..=hi]` (m >= 2).
+    fn ssr(&self, lo: usize, hi: usize) -> f64 {
+        let m = (hi - lo + 1) as f64;
+        let sc = self.s1[hi + 1] - self.s1[lo];
+        let scc = self.s2[hi + 1] - self.s2[lo];
+        let suc = (self.st[hi + 1] - self.st[lo]) - lo as f64 * sc;
+        let su = m * (m - 1.0) / 2.0;
+        let suu = (m - 1.0) * m * (2.0 * m - 1.0) / 6.0;
+        let den = suu - su * su / m;
+        let num = suc - su * sc / m;
+        scc - sc * sc / m - num * num / den
+    }
 }
 
 /// The shortest run of points a trend line is fitted to.
