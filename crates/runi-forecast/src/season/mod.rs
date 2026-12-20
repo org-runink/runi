@@ -121,15 +121,8 @@ pub fn period(x: &[f64], max_period: usize) -> usize {
         return 0;
     }
     let mut r = vec![0.0; max_lag + 2];
-    let mut lag = 1;
-    while lag <= max_lag + 1 && lag < m {
-        let mut c = 0.0;
-        for i in 0..m - lag {
-            c += (d[i] - mean) * (d[i + lag] - mean);
-        }
-        r[lag] = c / var0;
-        lag += 1;
-    }
+    let dc: Vec<f64> = d.iter().map(|&v| v - mean).collect();
+    autocovariances(&dc, (max_lag + 1).min(m - 1), var0, &mut r);
     let (mut best, mut best_r) = (0, period_threshold(m, max_lag - 1));
     for lag in 2..=max_lag {
         if r[lag] <= best_r {
@@ -145,6 +138,46 @@ pub fn period(x: &[f64], max_period: usize) -> usize {
         return 0;
     }
     refine_period(&x, best, max_lag)
+}
+
+/// `r[lag] = Σ dc[i]·dc[i+lag] / var0` for lags 1 to `last`, where `dc` is already centred.
+///
+/// Eight lags at a time share one pass over `dc`, which keeps eight independent sums in flight
+/// instead of one add waiting on the last. Each lag's sum is still added one term at a time in
+/// ascending `i`, the same order as the plain loop, so every `r[lag]` is bit-identical to it.
+fn autocovariances(dc: &[f64], last: usize, var0: f64, r: &mut [f64]) {
+    const B: usize = 8;
+    let m = dc.len();
+    let mut lag0 = 1;
+    while lag0 + B - 1 <= last {
+        let mut acc = [0.0f64; B];
+        // The shortest of the eight ranges is the one of the largest lag, `m - (lag0 + B - 1)`.
+        let common = m - (lag0 + B - 1);
+        for i in 0..common {
+            let a = dc[i];
+            let w: &[f64; B] = dc[i + lag0..i + lag0 + B].try_into().expect("B lags");
+            for j in 0..B {
+                acc[j] += a * w[j];
+            }
+        }
+        // The longer ranges carry on alone, still in ascending order.
+        for (j, acc_j) in acc.iter_mut().enumerate().take(B - 1) {
+            for i in common..m - (lag0 + j) {
+                *acc_j += dc[i] * dc[i + lag0 + j];
+            }
+        }
+        for (j, &c) in acc.iter().enumerate() {
+            r[lag0 + j] = c / var0;
+        }
+        lag0 += B;
+    }
+    for lag in lag0..=last {
+        let mut c = 0.0;
+        for i in 0..m - lag {
+            c += dc[i] * dc[i + lag];
+        }
+        r[lag] = c / var0;
+    }
 }
 
 /// The autocorrelation a lag must beat: Bartlett's spread for differenced
