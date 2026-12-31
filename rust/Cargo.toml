@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Daniel Paes
+# SPDX-License-Identifier: Apache-2.0
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
