@@ -1,0 +1,52 @@
+# tidde-barnsql smoke, in-process gateway on loopback, synthetic seed (about 17,500 rows, 5 tables, 2 tenants), plaintext dev store, release build
+# tidde commit 859c8114; rnk-evo (same host as the other files); one run; per-check milliseconds are whole-ms and a 0ms means under 1 ms
+# produced by cargo test -p tidde-barnsql --test smoke --release, which prints the smoke::run output (the --report JSON carries the same check, status and ms fields)
+PASS  -              connect_auth                   2ms  SCRAM-SHA-256 login ok, tls=disable
+PASS  -              version                        0ms  PostgreSQL 15.4 (tidde-barnsql read-only gateway over Barn) on x86_64-pc-linux-g
+PASS  -              schemas_equal_tenants          0ms  schemas = {"k8s", "rnk"}
+PASS  rnk            list_tables                    0ms  tables=3 [customers,events,orders]
+PASS  rnk.customers  count                          1ms  count=500
+PASS  rnk.customers  newest5_payload_shape          0ms  rows=5 columns=[key,payload] json_keys=[credit,email,name,region,tier] non_object_payloads=0
+PASS  rnk.customers  meta_tables_head               0ms  head_version=4 rows=500 tombstones=0 tombstone_ratio=0.000 stale=f
+PASS  rnk.customers  meta_log_last5                 0ms  commits=4 [v4:append v3:append v2:append v1:append]
+PASS  rnk.customers  time_travel_head_minus_1       3ms  count at version 3 = 375, identical on recount and via barn.as_of_version; AS OF head equals the plain count
+PASS  rnk.customers  explain_key_prefix_pushdown     0ms  the plan shows key_prefix pushed down to the scan
+PASS  rnk.events     count                          4ms  count=3000
+PASS  rnk.events     newest5_payload_shape          3ms  rows=5 columns=[key,payload] json_keys=[kind,ms,user] non_object_payloads=0
+PASS  rnk.events     meta_tables_head               0ms  head_version=6 rows=3000 tombstones=0 tombstone_ratio=0.000 stale=f
+PASS  rnk.events     meta_log_last5                 0ms  commits=5 [v6:append v5:append v4:append v3:append v2:append]
+PASS  rnk.events     time_travel_head_minus_1      14ms  count at version 5 = 2500, identical on recount and via barn.as_of_version; AS OF head equals the plain count
+PASS  rnk.events     explain_key_prefix_pushdown     0ms  the plan shows key_prefix pushed down to the scan
+PASS  rnk.orders     count                         13ms  count=9902
+PASS  rnk.orders     newest5_payload_shape         12ms  rows=5 columns=[key,payload] json_keys=[channel,customer,items,revised,status,total] non_object_payloads=0
+PASS  rnk.orders     meta_tables_head               0ms  head_version=15 rows=13444 tombstones=104 tombstone_ratio=0.008 stale=f
+PASS  rnk.orders     meta_log_last5                 0ms  commits=5 [v15:append v14:append v13:append v12:append v11:append]
+PASS  rnk.orders     time_travel_head_minus_1      59ms  count at version 14 = 9896, identical on recount and via barn.as_of_version; AS OF head equals the plain count
+PASS  rnk.orders     explain_key_prefix_pushdown     0ms  the plan shows key_prefix pushed down to the scan
+PASS  k8s            list_tables                    0ms  tables=2 [sensors,tickets]
+PASS  k8s.sensors    count                          2ms  count=1500
+PASS  k8s.sensors    newest5_payload_shape          1ms  rows=5 columns=[key,payload] json_keys=[celsius,ok,sensor] non_object_payloads=1
+PASS  k8s.sensors    meta_tables_head               0ms  head_version=5 rows=1500 tombstones=0 tombstone_ratio=0.000 stale=f
+PASS  k8s.sensors    meta_log_last5                 0ms  commits=5 [v5:append v4:append v3:append v2:append v1:append]
+PASS  k8s.sensors    time_travel_head_minus_1       7ms  count at version 4 = 1200, identical on recount and via barn.as_of_version; AS OF head equals the plain count
+PASS  k8s.sensors    explain_key_prefix_pushdown     0ms  the plan shows key_prefix pushed down to the scan
+PASS  k8s.tickets    count                          2ms  count=2500
+PASS  k8s.tickets    newest5_payload_shape          3ms  rows=5 columns=[key,payload] json_keys=[assignee,open,priority,title] non_object_payloads=0
+PASS  k8s.tickets    meta_tables_head               0ms  head_version=5 rows=2500 tombstones=0 tombstone_ratio=0.000 stale=f
+PASS  k8s.tickets    meta_log_last5                 0ms  commits=5 [v5:append v4:append v3:append v2:append v1:append]
+PASS  k8s.tickets    time_travel_head_minus_1      13ms  count at version 4 = 2000, identical on recount and via barn.as_of_version; AS OF head equals the plain count
+PASS  k8s.tickets    explain_key_prefix_pushdown     0ms  the plan shows key_prefix pushed down to the scan
+PASS  -              refused_write                  0ms  INSERT refused with 25006 (read-only gateway)
+PASS  -              refused_join                   0ms  join refused with 0A000
+PASS  -              max_rows_overflow_54000        0ms  barn.max_rows=1 overflowed with 54000 and the session recovered
+PASS  -              unknown_relation_is_42P01      0ms  a relation outside the scope answers 42P01
+PASS  -              cluster_mode                   0ms  mode=single-node quorum=- healthy=- stale=f
+PASS  -              health_ready                   0ms  /ready 200 (ready)
+PASS  -              health_metrics                 0ms  /metrics 200, 116 lines, barn_build_info present
+PASS  case1:rnk      connect_auth                   0ms  scoped credential accepted
+PASS  case1:rnk      schemas_are_scope              0ms  schemas = {"rnk"}
+PASS  case1:rnk      tables_are_scope               0ms  tables visible: 3, exactly the scope
+PASS  case1:rnk      barn_meta_only_scope           0ms  barn_meta.tables, log, files and stats show only the scope
+PASS  case1:rnk      outside_is_42P01               0ms  2 out-of-scope relations all answer 42P01
+
+smoke: 47 PASS, 0 FAIL, 0 SKIP

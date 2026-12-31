@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Daniel Paes
+# SPDX-License-Identifier: Apache-2.0
+# The one toolchain pin for every crate in this workspace (same pin as
+# org-runink/river-rs and org-runink/tidde).
+[toolchain]
+channel = "1.98.1"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

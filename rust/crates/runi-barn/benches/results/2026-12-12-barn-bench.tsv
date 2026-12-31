@@ -1,0 +1,7 @@
+# benches/barn.rs (mean ns per op, 5 separate cargo bench runs, same host as 2026-12-12-latency.tsv)
+run	BenchmarkWrite_10k_rows_100_commits_ns	BenchmarkRead_scan_10k_ns	Get_point_ns	Read_32_threads_aggregate_ns	Get_32_threads_aggregate_ns
+1	4404818	4520262	23319	1101400	4052
+2	3768754	1692372	20877	363162	2359
+3	3720589	1650433	22546	350902	2704
+4	3766211	1836322	20953	357539	2864
+5	4515417	1950483	22279	391924	2144
