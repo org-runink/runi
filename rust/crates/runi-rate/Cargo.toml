@@ -11,7 +11,7 @@
 
 [package]
 edition = "2024"
-repository = "https://github.com/org-runink/barn"
+repository = "https://github.com/org-runink/runi"
 homepage = "https://docs.runink.org/runi/user-guide/rust-crates/"
 documentation = "https://docs.rs/runi-rate"
 rust-version = "1.88"
