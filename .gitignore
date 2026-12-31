@@ -8,3 +8,7 @@ benchmarks/data/
 # compiled benchmark binaries from `go build ./benchmarks/...`
 /runibench
 /memobench
+
+# Cargo build output. Committed by accident in #78 (about 9,000 files, ~2.2 GB);
+# the .d files also carried absolute paths from the machine that built them.
+/rust/target/
